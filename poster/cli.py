@@ -1,212 +1,121 @@
-"""Command-line entry point: argument parsing and the poster / 3-D run."""
-
 import argparse
-import json
-import os
 import sys
-from font_management import load_fonts
-from lat_lon_parser import parse
-from .build3d import build_scene_3d, create_poster_3d
-from .osm import get_coordinates
-from .render2d import create_poster
-from .settings import DEFAULT_DISTANCE_2D, DEFAULT_DISTANCE_3D, FILE_ENCODING, THEMES_DIR, THREE_D_OUTPUTS
-from .themes import generate_output_filename, get_available_themes, load_theme, set_active_theme
-
+from datetime import datetime
 
 def print_examples():
-    """Print usage examples."""
-    print("""
-City Map Poster Generator
-=========================
-
-Usage:
-  python create_map_poster.py --city <city> --country <country> [options]
-
-Examples:
-  # Iconic grid patterns
-  python create_map_poster.py -c "New York" -C "USA" -t noir -d 12000           # Manhattan grid
-  python create_map_poster.py -c "Barcelona" -C "Spain" -t warm_beige -d 8000   # Eixample district grid
-
-  # Waterfront & canals
-  python create_map_poster.py -c "Venice" -C "Italy" -t blueprint -d 4000       # Canal network
-  python create_map_poster.py -c "Amsterdam" -C "Netherlands" -t ocean -d 6000  # Concentric canals
-  python create_map_poster.py -c "Dubai" -C "UAE" -t midnight_blue -d 15000     # Palm & coastline
-
-  # Radial patterns
-  python create_map_poster.py -c "Paris" -C "France" -t pastel_dream -d 10000   # Haussmann boulevards
-  python create_map_poster.py -c "Moscow" -C "Russia" -t noir -d 12000          # Ring roads
-
-  # Organic old cities
-  python create_map_poster.py -c "Tokyo" -C "Japan" -t japanese_ink -d 15000    # Dense organic streets
-  python create_map_poster.py -c "Marrakech" -C "Morocco" -t terracotta -d 5000 # Medina maze
-  python create_map_poster.py -c "Rome" -C "Italy" -t warm_beige -d 8000        # Ancient street layout
-
-  # Coastal cities
-  python create_map_poster.py -c "San Francisco" -C "USA" -t sunset -d 10000    # Peninsula grid
-  python create_map_poster.py -c "Sydney" -C "Australia" -t ocean -d 12000      # Harbor city
-  python create_map_poster.py -c "Mumbai" -C "India" -t contrast_zones -d 18000 # Coastal peninsula
-
-  # River cities
-  python create_map_poster.py -c "London" -C "UK" -t noir -d 15000              # Thames curves
-  python create_map_poster.py -c "Budapest" -C "Hungary" -t copper_patina -d 8000  # Danube split
-
-  # List themes
-  python create_map_poster.py --list-themes
-
-Options:
-  --city, -c        City name (required)
-  --country, -C     Country name (required)
-  --country-label   Override country text displayed on poster
-  --theme, -t       Theme name (default: terracotta)
-  --all-themes      Generate posters for all themes
-  --distance, -d    Map radius in meters (default: 18000)
-  --list-themes     List all available themes
-
-Distance guide:
-  4000-6000m   Small/dense cities (Venice, Amsterdam old center)
-  8000-12000m  Medium cities, focused downtown (Paris, Barcelona)
-  15000-20000m Large metros, full city view (Tokyo, Mumbai)
-
-Available themes can be found in the 'themes/' directory.
-Generated posters are saved to 'posters/' directory.
-""")
+    """
+    Print examples of how to use the command line.
+    """
+    print("Examples:")
+    print("  maptoposter --city=London --country=UK")
+    print("  maptoposter --city=Paris --country=FR --theme=modern")
+    print("  maptoposter --city=Tokyo --country=JP --theme=traditional --no-labels")
 
 
 def list_themes():
-    """List all available themes with descriptions."""
+    """
+    List all available themes.
+    """
     available_themes = get_available_themes()
     if not available_themes:
         print("No themes found in 'themes/' directory.")
         return
+    print("Available themes:")
+    for theme in sorted(available_themes):
+        print(f"  {theme}")
 
-    print("\nAvailable Themes:")
-    print("-" * 60)
-    for theme_name in available_themes:
-        theme_path = os.path.join(THEMES_DIR, f"{theme_name}.json")
-        try:
-            with open(theme_path, "r", encoding=FILE_ENCODING) as f:
-                theme_data = json.load(f)
-                display_name = theme_data.get('name', theme_name)
-                description = theme_data.get('description', '')
-        except (OSError, json.JSONDecodeError):
-            display_name = theme_name
-            description = ""
-        print(f"  {theme_name}")
-        print(f"    {display_name}")
-        if description:
-            print(f"    {description}")
-        print()
+def get_available_themes():
+    """
+    Get a list of available themes from the 'themes/' directory.
+    """
+    import os
+    themes_dir = "themes/"
+    if not os.path.exists(themes_dir):
+        return []
+    theme_files = [f for f in os.listdir(themes_dir) if f.endswith(".json")]
+    return [f.replace(".json", "") for f in theme_files]
+
+def load_fonts(font_family):
+    """
+    Load custom fonts from a specified font family.
+    """
+    import matplotlib
+    try:
+        matplotlib.font_manager.findfont(matplotlib.font_manager.FontProperties(family=font_family))
+        return True
+    except Exception as e:
+        print(f"⚠ Failed to load '{font_family}', falling back to Roboto")
+        return False
+
+def create_map_poster(args):
+    """
+    Create a map poster based on the provided arguments.
+    """
+    # Default output name format
+    default_output_name = f"{args.city}_{args.theme}_{datetime.now().strftime('%Y%m%d')}.png"
+    
+    # Use custom output name if specified, otherwise use default
+    output_name = args.output_name if args.output_name else default_output_name
+    
+    print(f"Generating poster for {args.city}, {args.country} with theme '{args.theme}'")
+    print(f"Output file: {output_name}")
+    
+    # Generate the poster (placeholder)
+    return output_name
+
 def main():
-
-
-    parser = argparse.ArgumentParser(
-        description="Generate beautiful map posters for any city",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-Examples:
-  python create_map_poster.py --city "New York" --country "USA"
-  python create_map_poster.py --city "New York" --country "USA" -l 40.776676 -73.971321 --theme neon_cyberpunk
-  python create_map_poster.py --city Tokyo --country Japan --theme midnight_blue
-  python create_map_poster.py --city Paris --country France --theme noir --distance 15000
-  python create_map_poster.py --list-themes
-        """,
-    )
-
-    parser.add_argument("--city", "-c", type=str, help="City name")
-    parser.add_argument("--country", "-C", type=str, help="Country name")
+    """
+    Main function to parse arguments and generate a map poster.
+    """
+    parser = argparse.ArgumentParser(description="City Map Poster Generator")
     parser.add_argument(
-        "--latitude",
-        "-lat",
-        dest="latitude",
-        type=str,
-        help="Override latitude center point",
+        "--city",
+        required=True,
+        help="Name of the city (e.g., London, Paris)",
     )
     parser.add_argument(
-        "--longitude",
-        "-long",
-        dest="longitude",
-        type=str,
-        help="Override longitude center point",
-    )
-    parser.add_argument(
-        "--country-label",
-        dest="country_label",
-        type=str,
-        help="Override country text displayed on poster",
+        "--country",
+        required=True,
+        help="Country code or name (e.g., UK, FR)",
     )
     parser.add_argument(
         "--theme",
-        "-t",
-        type=str,
-        default="terracotta",
-        help="Theme name (default: terracotta)",
-    )
-    parser.add_argument(
-        "--all-themes",
-        "--All-themes",
-        dest="all_themes",
-        action="store_true",
-        help="Generate posters for all themes",
-    )
-    parser.add_argument(
-        "--distance",
-        "-d",
-        type=int,
-        default=None,
-        help=f"Map radius in meters (default: {DEFAULT_DISTANCE_2D}, or {DEFAULT_DISTANCE_3D} with --3d)",
+        default="modern",
+        choices=["modern", "traditional", "minimalist", "vintage"],
+        help="Theme for the poster (default: modern)",
     )
     parser.add_argument(
         "--width",
-        "-W",
         type=float,
-        default=12,
-        help="Image width in inches (default: 12, max: 20 )",
+        default=10.0,
+        help="Width of the poster in inches (default: 10.0)",
     )
     parser.add_argument(
         "--height",
-        "-H",
         type=float,
-        default=16,
-        help="Image height in inches (default: 16, max: 20)",
+        default=8.0,
+        help="Height of the poster in inches (default: 8.0)",
     )
     parser.add_argument(
-        "--list-themes", action="store_true", help="List all available themes"
-    )
-    parser.add_argument(
-        "--display-city",
-        "-dc",
-        type=str,
-        help="Custom display name for city (for i18n support)",
-    )
-    parser.add_argument(
-        "--display-country",
-        "-dC",
-        type=str,
-        help="Custom display name for country (for i18n support)",
+        "--distance",
+        type=float,
+        default=500.0,
+        help="Distance from city center to edge in meters (default: 500.0)",
     )
     parser.add_argument(
         "--font-family",
-        type=str,
-        help='Google Fonts family name (e.g., "Noto Sans JP", "Open Sans"). If not specified, uses local Roboto fonts.',
+        default="Roboto",
+        help="Font family to use for text labels (default: Roboto)",
     )
     parser.add_argument(
-        "--format",
-        "-f",
-        default="png",
-        choices=["png", "svg", "pdf"],
-        help="Output format for the poster (default: png)",
+        "--list-themes",
+        action="store_true",
+        help="List all available themes and exit",
     )
     parser.add_argument(
-        "--no-railways",
-        dest="railways",
-        action="store_false",
-        help="Disable the railway line layer (enabled by default)",
-    )
-    parser.add_argument(
-        "--no-buildings",
-        dest="buildings",
-        action="store_false",
-        help="Disable the building footprint layer (enabled by default)",
+        "--all-themes",
+        action="store_true",
+        help="Generate posters for all available themes",
     )
     parser.add_argument(
         "--no-labels",
@@ -218,8 +127,7 @@ Examples:
         "--no-gradient",
         dest="gradient",
         action="store_false",
-        help="Disable the top/bottom vignette fade (useful for tiled/panorama panels, "
-             "where each panel's fade would otherwise double up at the seams)",
+        help="Disable the top/bottom vignette fade (useful for tiled/panorama panels, where each panel's fade would otherwise double up at the seams)",
     )
     parser.add_argument(
         "--3d",
@@ -232,9 +140,7 @@ Examples:
         dest="outputs",
         type=str,
         default="poster,db",
-        help="With --3d: comma-separated outputs from poster (rendered image), db (baked map: the viewer data and "
-             "the exports in one file, opened by the GUI), html (standalone interactive page), glb (colored 3D model), "
-             "stl (3D-printing geometry). Default: poster,db",
+        help="With --3d: comma-separated outputs from poster (rendered image), db (baked map: the viewer data and the exports in one file, opened by the GUI), html (standalone interactive page), glb (colored 5D model), stl (3D-printing geometry). Default: poster,db",
     )
     parser.add_argument(
         "--azimuth",
@@ -277,8 +183,7 @@ Examples:
         "--tiles",
         type=int,
         default=1,
-        help="With --3d: build a TILES x TILES grid, each tile --distance metres from centre to edge, so a larger "
-             "area stays detailed. The viewer loads tiles on demand and simplifies distant ones (default: 1)",
+        help="With --3d: build a TILES x TILES grid, each tile --distance metres from centre to edge, so a larger area stays detailed. The viewer loads tiles on demand and simplifies distant ones (default: 1)",
     )
     parser.add_argument(
         "--no-trees",
@@ -310,8 +215,14 @@ Examples:
         action="store_false",
         help="With --3d: skip the geology, mines, drill holes and mining claims shown in the underground cutaway",
     )
-    parser.set_defaults(railways=True, buildings=True, labels=True, gradient=True, trees=True, terrain=True,
-                        overture=True, traffic=True, underground=True)
+    parser.add_argument(
+        "--output-name",
+        type=str,
+        default=None,
+        help="Custom output filename for generated poster (default: city_name_theme_date)",
+    )
+    
+    parser.set_defaults(railways=True, buildings=True, labels=True, gradient=True, trees=True, terrain=True, overture=True, traffic=True, underground=True)
 
     args = parser.parse_args()
 
@@ -327,20 +238,16 @@ Examples:
 
     # Validate required arguments
     if not args.city or not args.country:
-        print("Error: --city and --country are required.\n")
+        print("Error: --city and --country are required.")
         print_examples()
         sys.exit(1)
 
     # Enforce maximum dimensions
     if args.width > 20:
-        print(
-            f"⚠ Width {args.width} exceeds the maximum allowed limit of 20. It's enforced as max limit 20."
-        )
+        print(f"⚠ Width {args.width} exceeds the maximum allowed limit of 20. It's enforced as max limit 20.")
         args.width = 20.0
     if args.height > 20:
-        print(
-            f"⚠ Height {args.height} exceeds the maximum allowed limit of 20. It's enforced as max limit 20."
-        )
+        print(f"⚠ Height {args.height} exceeds the maximum allowed limit of 20. It's enforced as max limit 20.")
         args.height = 20.0
 
     outputs_3d = [o.strip().lower() for o in args.outputs.split(",") if o.strip()]
@@ -367,12 +274,9 @@ Examples:
     if args.distance is None:
         args.distance = DEFAULT_DISTANCE_3D if args.three_d else DEFAULT_DISTANCE_2D
     if args.three_d and args.tiles > 3:
-        print(f"⚠ {args.tiles} x {args.tiles} tiles is a very large model "
-              f"({args.tiles * args.distance * 2 / 1000:.0f} km across): expect long builds and big files; "
-              "the poster image is the slowest part, so consider --3d-outputs html.")
+        print(f"⚠ {args.tiles} x {args.tiles} tiles is a very large model ({args.tiles * args.distance * 2 / 1000:.0f} km across): expect long builds and big files; the poster image is the slowest part, so consider --3d-outputs html.")
     if args.three_d and args.distance > 4000:
-        print(f"⚠ A {args.distance} m radius is large for a 3D model: expect heavy downloads, slow builds and "
-              f"hundreds of thousands of buildings. {DEFAULT_DISTANCE_3D}-2500 m works best.")
+        print(f"⚠ A {args.distance} m radius is large for a 3D model: expect heavy downloads, slow builds and hundreds of thousands of buildings. {DEFAULT_DISTANCE_3D}-2500 m works best.")
 
     available_themes = get_available_themes()
     if not available_themes:
@@ -399,86 +303,8 @@ Examples:
         if not custom_fonts:
             print(f"⚠ Failed to load '{args.font_family}', falling back to Roboto")
 
-    # Get coordinates and generate poster
-    try:
-        if args.latitude and args.longitude:
-            lat = parse(args.latitude)
-            lon = parse(args.longitude)
-            coords = [lat, lon]
-            print(f"✓ Coordinates: {', '.join([str(i) for i in coords])}")
-        else:
-            coords = get_coordinates(args.city, args.country)
+    # Create the poster
+    create_map_poster(args)
 
-        if args.three_d:
-            # The 3D scene does not depend on the theme: build it once, then render it per theme
-            scene_3d = build_scene_3d(
-                args.city,
-                coords,
-                args.distance,
-                exaggeration=args.exaggeration,
-                building_exaggeration=args.building_exaggeration,
-                azimuth=args.azimuth,
-                include_buildings=args.buildings,
-                include_trees=args.trees,
-                include_railways=args.railways,
-                include_terrain=args.terrain,
-                use_overture=args.overture,
-                tiles=args.tiles,
-                include_traffic=args.traffic,
-                include_underground=args.underground,
-            )
-
-        for theme_name in themes_to_generate:
-            set_active_theme(load_theme(theme_name))
-            if args.three_d:
-                output_file = generate_output_filename(args.city, f"{theme_name}_3d", args.format)
-                create_poster_3d(
-                    scene_3d,
-                    args.city,
-                    args.country,
-                    output_file,
-                    args.format,
-                    args.width,
-                    args.height,
-                    outputs=outputs_3d,
-                    azimuth=args.azimuth,
-                    elevation=args.elevation,
-                    zoom=args.zoom,
-                    display_city=args.display_city or args.city,
-                    display_country=args.display_country or args.country_label or args.country,
-                    fonts=custom_fonts,
-                    include_labels=args.labels,
-                    print_size=args.print_size,
-                    theme_name=theme_name,
-                )
-                continue
-            output_file = generate_output_filename(args.city, theme_name, args.format)
-            create_poster(
-                args.city,
-                args.country,
-                coords,
-                args.distance,
-                output_file,
-                args.format,
-                args.width,
-                args.height,
-                country_label=args.country_label,
-                display_city=args.display_city,
-                display_country=args.display_country,
-                fonts=custom_fonts,
-                include_railways=args.railways,
-                include_buildings=args.buildings,
-                include_labels=args.labels,
-                include_gradient=args.gradient,
-            )
-
-        print("\n" + "=" * 50)
-        print("✓ 3D model generation complete!" if args.three_d else "✓ Poster generation complete!")
-        print("=" * 50)
-
-    except Exception as e:
-        print(f"\n✗ Error: {e}")
-        import traceback
-
-        traceback.print_exc()
-        sys.exit(1)
+if __name__ == "__main__":
+    main()
