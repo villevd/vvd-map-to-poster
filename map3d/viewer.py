@@ -22,7 +22,10 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
+import subprocess
 import zlib
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
@@ -280,6 +283,32 @@ def _attach_underground(cfg: dict) -> None:
         cfg["underground"] = dict(data, datum={"demMin": float(zmin), "base": float(facts.get("base_m", 0.0))})
 
 
+_REPO = Path(__file__).resolve().parents[1]
+
+
+def build_info() -> dict:
+    """Version, git commit and build time of the code that writes a viewer page; the viewer shows them in its controls."""
+    version, commit = "unknown", "unknown"
+    try:
+        m = re.search(r'^version = "([^"]+)"', (_REPO / "pyproject.toml").read_text(encoding="utf-8"), re.M)
+        version = m.group(1) if m else version
+    except OSError:
+        pass
+    try:
+        head = subprocess.run(["git", "-C", str(_REPO), "rev-parse", "--short", "HEAD"],
+                              capture_output=True, text=True, timeout=5)
+        if head.returncode == 0 and head.stdout.strip():
+            commit = head.stdout.strip()
+            dirty = subprocess.run(["git", "-C", str(_REPO), "status", "--porcelain", "--untracked-files=no"],
+                                   capture_output=True, text=True, timeout=5)
+            if dirty.stdout.strip():
+                commit += "-dirty"
+    except (OSError, subprocess.SubprocessError):
+        pass
+    built = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return {"version": version, "commit": commit, "built": built}
+
+
 def render_page(cfg_json: str, blob_tags: str, title: str, bg: str, text: str) -> str:
     """The complete viewer page for an already-encoded config and mesh blobs, with the current viewer code."""
     return (TEMPLATE
@@ -287,6 +316,7 @@ def render_page(cfg_json: str, blob_tags: str, title: str, bg: str, text: str) -
             .replace("__THREE__", THREE_VERSION)
             .replace("__BG__", bg).replace("__TEXT__", text)
             .replace("__CFG__", cfg_json)
+            .replace("__BUILD__", _cfg_json(build_info()))
             .replace("__TRAFFIC_JS__", TRAFFIC_JS)
             .replace("__SEARCH_JS__", SEARCH_JS)
             .replace("__BLOBS__", blob_tags))

@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   under Map and *Realistic view* moved above Weather.
 - Phone controls sheet: the tabs size to their labels so *Underground* fits on 320px-wide phones, and the place name
   in the sheet header is no longer all-caps.
+- The 3D viewer shows its version, git build and how long ago the page was built, under the title in the controls.
+  The phone sheet respects the iOS toolbar and home indicator.
 - `--distance` now defaults per mode: 18000 m for flat posters (unchanged), 1500 m with `--3d`.
 - Poster typography moved into `add_poster_labels()` so 2D and 3D posters share it (2D output is unchanged).
 

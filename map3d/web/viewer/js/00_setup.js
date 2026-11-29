@@ -16,6 +16,24 @@ $('t').textContent = CFG.title || '3D city';
 $('s').textContent = CFG.subtitle || '';
 $('credits').textContent = CFG.credits || '';
 
+// Build line under the title: version, git commit and how long ago this page was written (the page is baked, so it
+// says when the map was exported, not when someone opened it). Refreshed every minute so "5 min ago" stays true.
+const BUILD = JSON.parse(document.getElementById('buildInfo').textContent);
+function agoText(iso) {
+  const min = (Date.now() - Date.parse(iso)) / 60000;
+  if (Number.isNaN(min)) return 'unknown time';
+  if (min < 1) return 'just now';
+  if (min < 60) return `${Math.round(min)} min ago`;
+  if (min < 48 * 60) return `${Math.round(min / 60)} h ago`;
+  return `${Math.round(min / 1440)} days ago`;
+}
+function paintBuild() {
+  const el = $('buildLine');
+  if (el) el.textContent = `v${BUILD.version} · build ${BUILD.commit} · built ${agoText(BUILD.built)}`;
+}
+paintBuild();
+setInterval(paintBuild, 60000);
+
 async function inflate(src) {
   // src: base64 text (standalone pages, chunks) or the raw compressed bytes (baked maps, fetched from the server)
   let bytes;

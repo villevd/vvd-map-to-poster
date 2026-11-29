@@ -12,7 +12,7 @@ __VIEWER_CSS__</style>
 <div id="loading"><div id="lbox"><div id="ltitle">Opening the 3D model</div><ol id="lsteps"></ol><div id="lnote"></div></div></div>
 <div id="ui" data-tab="map">
   <div class="ui-head">
-    <div class="ui-title"><h1 id="t"></h1><p class="sub" id="s"></p></div>
+    <div class="ui-title"><h1 id="t"></h1><p class="sub" id="s"></p><p class="build" id="buildLine"></p></div>
     <button type="button" id="uiClose" aria-label="Close the controls">×</button>
   </div>
   <!-- Phones show one of these panes at a time (see the phone block in style.css); desktop shows them all, one after the other -->
@@ -163,6 +163,7 @@ __VIEWER_CSS__</style>
 <div id="credits"></div>
 
 <script type="application/json" id="cfg">__CFG__</script>
+<script type="application/json" id="buildInfo">__BUILD__</script>
 __BLOBS__
 <script>__TRAFFIC_JS__</script>
 <script>__SEARCH_JS__</script>
