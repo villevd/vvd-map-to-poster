@@ -547,12 +547,12 @@ function ugInit() {
     const nE = (UGD.eskers || []).length;
     const row = (color, label, what) => `<div class="ugTopRow"><i style="background:${color}"></i><span><b>${label}</b><small>${what}</small></span></div>`;
     const top = [];
-    if (nS) top.push(row('#ffd23a', `${nS} mines &amp; deposits`, 'Beacons at the surface, coloured by main commodity (gold, copper, zinc…). A solid shaft means the depth is known; a fading one means it is not.'));
-    if (nD) top.push(row('linear-gradient(#e8fdff, #0a6fd6)', `${nD} drill holes`, 'Tubes going down along their real direction and angle. Pale near the surface, deep blue at depth (0 to ' + (UGD.max_depth_m ? Math.round(UGD.max_depth_m).toLocaleString() : '?') + ' m).'));
-    if (nC) top.push(row('#ffd45e', `${nC} mining claims`, 'Yellow outlines on the ground with posts going down. A claim is an area registered for mineral exploration, not a mine.'));
-    if (nE) top.push(row('#ffe27a', `${nE} eskers`, 'Pale yellow line on the ground with a buried sand-and-gravel ridge under it, left by old rivers under ice. They carry groundwater.'));
-    if (UGD.water_table) top.push(row('#35a8ff', 'Water table', 'Blue sheet: estimated depth where the ground is saturated with water. An estimate, not a measurement.'));
-    top.push(row('#9a7a52', 'Soil &amp; rock', 'Brown: soil and overburden. Grey: bedrock. The top 8 m are drawn thicker than true depth so they show.'));
+    if (nS) top.push(row('#ffd23a', `${nS} mines &amp; deposits`, 'Surface beacons, coloured by main commodity. Solid shaft: depth known. Fading: unknown.'));
+    if (nD) top.push(row('linear-gradient(#e8fdff, #0a6fd6)', `${nD} drill holes`, 'Real direction and angle. Pale at the top, deep blue at depth (0 to ' + (UGD.max_depth_m ? Math.round(UGD.max_depth_m).toLocaleString() : '?') + ' m).'));
+    if (nC) top.push(row('#ffd45e', `${nC} mining claims`, 'Mineral exploration areas, not mines.'));
+    if (nE) top.push(row('#ffe27a', `${nE} eskers`, 'Buried sand and gravel ridges left by old rivers. They carry groundwater.'));
+    if (UGD.water_table) top.push(row('#35a8ff', 'Water table', 'Estimated depth of saturated ground. Not measured.'));
+    top.push(row('#9a7a52', 'Soil &amp; rock', 'Brown: soil. Grey: bedrock. Top 8 m drawn thicker.'));
     topLeg.innerHTML = `<button type="button" class="ugTopHead" aria-expanded="true">Legend <span aria-hidden="true">▾</span></button><div class="ugTopBody">${top.join('')}</div>`;
     const head = topLeg.querySelector('.ugTopHead'), body = topLeg.querySelector('.ugTopBody');
     // on phones the legend starts folded so it does not cover the map; the header button opens it
