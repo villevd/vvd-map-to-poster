@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in the sheet header is no longer all-caps.
 - The 3D viewer shows its version, git build and how long ago the page was built, under the title in the controls.
   The phone sheet respects the iOS toolbar and home indicator.
+- The 3D viewer's default view is closer and looks almost straight down (Reset view returns to it). Sky view is still a button.
 - The 3D viewer's address bar follows the view: latitude, longitude, distance, direction and tilt, plus the settings and theme.
   *Copy link to this view* (Map tab) copies a link that opens the same view. Opening a link replaces this browser's saved settings.
 - The underground legend at the top is smaller, and on phones it starts folded so it does not cover the map (tap Legend to open it).

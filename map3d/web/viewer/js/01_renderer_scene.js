@@ -61,13 +61,23 @@ function dirFromCompass(bearingDeg, elevDeg) {
   const b = bearingDeg * Math.PI / 180, e = elevDeg * Math.PI / 180;
   return new THREE.Vector3(Math.sin(b) * Math.cos(e), Math.sin(e), -Math.cos(b) * Math.cos(e));
 }
-const startDist = H * 4.6;
+const startDist = H * 4.6;   // the fog's draw distance and the pan speed are scaled from this (not from the default view)
+// The default view: close, looking almost straight down (HOME_ELEV degrees above the ground, 90 = straight down)
+const homeDist = H * 1.8, HOME_ELEV = 83;
 function resetView() {
   controls.target.set(0, zc, 0);
-  camera.position.copy(controls.target).add(dirFromCompass(CFG.camera.azimuth, CFG.camera.elevation).multiplyScalar(startDist));
+  camera.position.copy(controls.target).add(dirFromCompass(CFG.camera.azimuth, HOME_ELEV).multiplyScalar(homeDist));
   controls.update();
 }
 resetView();
+// Around the current target, at the default angle and zoom (the saved place is kept on reload)
+function homeTilt() {
+  const off = camera.position.clone().sub(controls.target), az = Math.atan2(off.x, off.z);
+  const pol = (90 - HOME_ELEV) * Math.PI / 180;
+  camera.position.set(controls.target.x + homeDist * Math.sin(pol) * Math.sin(az), controls.target.y + homeDist * Math.cos(pol),
+    controls.target.z + homeDist * Math.sin(pol) * Math.cos(az));
+  controls.update();
+}
 // Sky view: the camera sits just above the ground and tilts up, so the skybox fills the top of the frame.
 // OrbitControls always aims at its target, so the tilt is applied after it each frame (14_settings.js) and
 // ends as soon as the user drags or zooms.

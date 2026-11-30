@@ -68,7 +68,7 @@ function camRestore() {
 // a shared link's view wins over the saved one; otherwise the saved view, else the sky view
 if (!shareApplyCamera()) {
   camRestore();
-  horizonView();   // Sky view is the default on every load (the saved position is kept; only the tilt and low elevation are applied)
+  homeTilt();   // the default view on every load: the saved place is kept, the angle and zoom are the default ones
 }
 controls.addEventListener('end', () => { camSave(); shareWriteSoon(); });
 
