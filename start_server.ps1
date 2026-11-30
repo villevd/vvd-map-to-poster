@@ -38,7 +38,9 @@ for ($p = $Port; $p -le $last; $p++) { if (-not (Test-Busy $p)) { $free = $p; br
 if ($null -eq $free) { Write-Host "No free port between $Port and $last."; exit 1 }
 if ($free -ne $Port) { Write-Host "Port $Port is used by something else; using $free." }
 
-$py = if (Test-Path '.venv\Scripts\python.exe') { (Resolve-Path '.venv\Scripts\python.exe').Path } else { 'python' }
+& "$PSScriptRoot\ensure_env.ps1"
+if ($LASTEXITCODE -ne 0) { exit 1 }
+$py = (Resolve-Path '.venv\Scripts\python.exe').Path
 $env:PYTHONUTF8 = '1'
 $args = @('-m', 'map3d.gui', '--no-browser', '--port', "$free")
 

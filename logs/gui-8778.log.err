@@ -1,0 +1,79 @@
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 1847)
+Traceback (most recent call last):
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\http\server.py", line 440, in handle
+    self.handle_one_request()
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\http\server.py", line 428, in handle_one_request
+    method()
+  File "C:\Users\rotmg\Documents\GitHub\vvd-map-to-poster\map3d\gui.py", line 356, in do_GET
+    return self._map(url.path[len("/maps/"):])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rotmg\Documents\GitHub\vvd-map-to-poster\map3d\gui.py", line 394, in _map
+    return self._send(200, viewer.db_page(f, f.name).encode("utf-8"), "text/html; charset=utf-8")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rotmg\Documents\GitHub\vvd-map-to-poster\map3d\gui.py", line 313, in _send
+    self.wfile.write(body)
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 8910)
+Traceback (most recent call last):
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\http\server.py", line 440, in handle
+    self.handle_one_request()
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\http\server.py", line 428, in handle_one_request
+    method()
+  File "C:\Users\rotmg\Documents\GitHub\vvd-map-to-poster\map3d\gui.py", line 352, in do_GET
+    return self._chunk(q)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\rotmg\Documents\GitHub\vvd-map-to-poster\map3d\gui.py", line 435, in _chunk
+    return self._json(payload)
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rotmg\Documents\GitHub\vvd-map-to-poster\map3d\gui.py", line 316, in _json
+    self._send(code, json.dumps(obj).encode("utf-8"), "application/json", {"Cache-Control": "no-store"})
+  File "C:\Users\rotmg\Documents\GitHub\vvd-map-to-poster\map3d\gui.py", line 313, in _send
+    self.wfile.write(body)
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 9254)
+Traceback (most recent call last):
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\http\server.py", line 440, in handle
+    self.handle_one_request()
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\http\server.py", line 428, in handle_one_request
+    method()
+  File "C:\Users\rotmg\Documents\GitHub\vvd-map-to-poster\map3d\gui.py", line 352, in do_GET
+    return self._chunk(q)
+           ^^^^^^^^^^^^^^
+  File "C:\Users\rotmg\Documents\GitHub\vvd-map-to-poster\map3d\gui.py", line 435, in _chunk
+    return self._json(payload)
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\rotmg\Documents\GitHub\vvd-map-to-poster\map3d\gui.py", line 316, in _json
+    self._send(code, json.dumps(obj).encode("utf-8"), "application/json", {"Cache-Control": "no-store"})
+  File "C:\Users\rotmg\Documents\GitHub\vvd-map-to-poster\map3d\gui.py", line 313, in _send
+    self.wfile.write(body)
+  File "C:\Users\rotmg\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - Community Contributions
 
 ### Added
+- **Self-installing launchers** - `launch.bat`, `launch_gui.bat` and `start_server.bat` create `.venv` and install
+  `requirements.txt` when needed (`ensure_env.ps1`).
 - **Real imagery in the 3D viewer** - two toggles: *Satellite ground (map overlay)* drapes Esri World Imagery under the
   ground, forest and parks (as the vvd-kiosk does), and *Real building textures* puts the same photo on roofs and walls.
   Tiles load in the browser when toggled on, so the file itself stays self-contained; the attribution is shown in the corner.
