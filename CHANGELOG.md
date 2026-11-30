@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in the sheet header is no longer all-caps.
 - The 3D viewer shows its version, git build and how long ago the page was built, under the title in the controls.
   The phone sheet respects the iOS toolbar and home indicator.
+- The underground legend at the top is smaller, and on phones it starts folded so it does not cover the map (tap Legend to open it).
 - `--distance` now defaults per mode: 18000 m for flat posters (unchanged), 1500 m with `--3d`.
 - Poster typography moved into `add_poster_labels()` so 2D and 3D posters share it (2D output is unchanged).
 

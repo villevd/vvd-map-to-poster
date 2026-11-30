@@ -555,7 +555,10 @@ function ugInit() {
     top.push(row('#9a7a52', 'Soil &amp; rock', 'Brown: soil and overburden. Grey: bedrock. The top 8 m are drawn thicker than true depth so they show.'));
     topLeg.innerHTML = `<button type="button" class="ugTopHead" aria-expanded="true">Legend <span aria-hidden="true">▾</span></button><div class="ugTopBody">${top.join('')}</div>`;
     const head = topLeg.querySelector('.ugTopHead'), body = topLeg.querySelector('.ugTopBody');
-    head.onclick = () => { body.hidden = !body.hidden; head.setAttribute('aria-expanded', String(!body.hidden)); head.querySelector('span').textContent = body.hidden ? '▸' : '▾'; };
+    // on phones the legend starts folded so it does not cover the map; the header button opens it
+    const setLegOpen = open => { body.hidden = !open; head.setAttribute('aria-expanded', String(open)); head.querySelector('span').textContent = open ? '▾' : '▸'; };
+    setLegOpen(!matchMedia('(max-width: 720px)').matches);
+    head.onclick = () => setLegOpen(body.hidden);
   })();
 
   // ---- hover: mines first, then drill collars, then the claim under the cursor
