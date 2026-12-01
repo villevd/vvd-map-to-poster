@@ -4,7 +4,7 @@
 Merge outstanding work into `main`, commit, push, and deploy the 3D map to villevd.ca/carte.
 
 ## Status
-In progress (2026-12-01).
+Done (2026-12-01).
 
 ## Findings
 - `main` held an unfinished `stash pop` (after pulling 5e7c6a0 -> c6bbf53): conflict in `map3d/web/viewer/shell.html`,
@@ -26,3 +26,8 @@ phone tabs open and the map draws at 375x812.
 ## Next steps
 Push, deploy with `scripts/publish-carte.ps1 -Map "posters\val-d'or_gradient_roads_3d_20261127_090157.db" -Yes`
 (name the map: the newest .db in posters/ is the small terracotta one), check live.
+
+## Result
+Done 2026-12-01: pushed main (1c9e788), release carte-20261201-1044, deploy run 46683025857 succeeded,
+https://villevd.ca/carte/ serves build 1c9e788. The publish script reported failure only because `gh run watch`
+hit the GitHub API rate limit.
