@@ -15,8 +15,14 @@ In progress (2026-12-01).
   `origin/claude/nostalgic-lumiere` and the other old origin branches are upstream-project history.
 - The four stashes are identical copies of the applied changes; left in place.
 
+## Verified (local static export of the merged tree, built-in browser)
+Combined JS passes `node --check`; no console errors; embed API ready/highlight/arrived; round cake renders a PNG;
+phone tabs open and the map draws at 375x812.
+
 ## Files touched
 - map3d/web/viewer/shell.html (conflict resolution)
+- merges 7159b22 (publish-carte.cmd), 3e0d520 (network traffic panel)
 
 ## Next steps
-Resolve, verify in a browser, merge, push, deploy, check live.
+Push, deploy with `scripts/publish-carte.ps1 -Map "posters\val-d'or_gradient_roads_3d_20261127_090157.db" -Yes`
+(name the map: the newest .db in posters/ is the small terracotta one), check live.
