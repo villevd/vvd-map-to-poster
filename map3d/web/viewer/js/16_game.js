@@ -562,11 +562,10 @@ body.game-on > canvas { filter: contrast(1.1) saturate(1.22) brightness(1.02); c
     lm.emissiveIntensity = ready ? 1.4 : 0.1; lm.color.set(ready ? 0x00aa00 : 0x330000);
     if (!(S.t > 0.5)) hud.fade.style.opacity = 1; else hud.fade.style.opacity = 0;
     hud.prompt.innerHTML = ready ? kbd('SPACE', 'JUMP') : 'GET READY...';
-    // first-person view in the cabin, looking out of the door (mouse looks around a little)
-    planeObj.updateMatrixWorld(true);
-    camera.position.copy(planeObj.localToWorld(new V3(-0.8, 1.55, -1.0)));
-    const q = planeObj.quaternion.clone(); const lq = new THREE.Quaternion().setFromEuler(new THREE.Euler(planeS.pitchOff, Math.PI / 2 + planeS.yawOff, 0, 'YXZ'));
-    camera.quaternion.copy(q.multiply(lq)); camera.up.set(0, 1, 0);
+    // third-person view of the plane, orbiting it a little with the mouse
+    const a = planeS.th + Math.PI + 0.5 + planeS.yawOff, e = clamp(-planeS.pitchOff, -0.3, 1.2), cd = Math.cos(e);
+    camera.position.set(planeS.x + Math.sin(a) * cd * 36, planeS.y + Math.sin(e) * 36 + 2, planeS.z + Math.cos(a) * cd * 36);
+    camera.up.set(0, 1, 0); camera.lookAt(planeS.x, planeS.y + 1.5, planeS.z);
     if (K.has('Space') && ready) { K.delete('Space'); jumpOut(); }
   }
   function jumpOut() {
@@ -577,6 +576,33 @@ body.game-on > canvas { filter: contrast(1.1) saturate(1.22) brightness(1.02); c
     toast('SKYDIVE', 2000); S.openAt = 0;
     S.canopyT = 0; planeS.gone = 1;
   }
+  // wind streaks: short additive lines that stay fixed in the air while the skydiver falls through them
+  const TR = { n: 90, lines: null, pos: null, p: [] };
+  function makeTrails() {
+    TR.pos = new Float32Array(TR.n * 6); const col = new Float32Array(TR.n * 6);
+    for (let i = 0; i < TR.n; i++) { col.set([0.05, 0.06, 0.07, 0.95, 0.97, 1], i * 6); TR.p.push(new V3(1e6, 0, 0)); }   // dark tail, bright head
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(TR.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    TR.lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+    TR.lines.frustumCulled = false; TR.lines.visible = false; gameGroup.add(TR.lines);
+  }
+  const trD = new V3();
+  function updateTrails(on, inten) {
+    if (!TR.lines) makeTrails();
+    TR.lines.visible = on && inten > 0.02; if (!TR.lines.visible) return;
+    const sp = S.vel.length(); if (sp < 1) return; trD.copy(S.vel).divideScalar(sp);
+    const ux = new V3(-trD.z, 0, trD.x); if (ux.lengthSq() < 1e-4) ux.set(1, 0, 0); ux.normalize(); const uy = new V3().crossVectors(trD, ux);
+    const len = clamp(sp * 0.05, 0.5, 3.2);
+    for (let i = 0; i < TR.n; i++) {
+      const p = TR.p[i], rx = p.x - S.pos.x, ry = p.y - S.pos.y, rz = p.z - S.pos.z, along = rx * trD.x + ry * trD.y + rz * trD.z;
+      if (along < -12 || Math.abs(along) > 90) {   // passed behind the skydiver: put it ahead again
+        const ang = rnd() * TAU, rad = 1.8 + rnd() * 11, ahead = 8 + rnd() * 40;
+        p.set(S.pos.x + trD.x * ahead + (ux.x * Math.cos(ang) + uy.x * Math.sin(ang)) * rad, S.pos.y + trD.y * ahead + (ux.y * Math.cos(ang) + uy.y * Math.sin(ang)) * rad,
+          S.pos.z + trD.z * ahead + (ux.z * Math.cos(ang) + uy.z * Math.sin(ang)) * rad);
+      }
+      TR.pos.set([p.x - trD.x * len, p.y - trD.y * len, p.z - trD.z * len, p.x, p.y, p.z], i * 6);   // the head points the way we travel, the tail trails behind... streaks trail upward
+    }
+    TR.lines.geometry.attributes.position.needsUpdate = true; TR.lines.material.opacity = inten;
+  }
   function updateAir(dt) {
     S.t += dt;
     const m = move(), g = surf(S.pos.x, S.pos.z), agl = S.pos.y - (g ?? FLOOR_Y);
@@ -585,12 +611,12 @@ body.game-on > canvas { filter: contrast(1.1) saturate(1.22) brightness(1.02); c
       const hs = Math.hypot(S.vel.x, S.vel.z), ax = m.x * 14, az = m.z * 14;
       S.vel.x += ax * dt; S.vel.z += az * dt; const hs2 = Math.hypot(S.vel.x, S.vel.z); if (hs2 > 38) { S.vel.x *= 38 / hs2; S.vel.z *= 38 / hs2; }
       S.vel.x *= Math.exp(-0.25 * dt); S.vel.z *= Math.exp(-0.25 * dt); void hs;
-      const openIt = (K.has('Space') && agl < 700 && S.t > 1.2) || agl < 90;
+      const openIt = (K.has('Space') && agl < 700 && S.t > 1.2) || agl < 160;
       if (openIt) { K.delete('Space'); S.mode = 'chute'; S.t = 0; canopy.visible = true; SFX.chute(); toast(agl < 95 && !K.has('x') ? 'PARACHUTE OPENED' : 'PARACHUTE', 1800); }
       else hud.prompt.innerHTML = S.t > 1.2 ? kbd('SPACE', 'OPEN PARACHUTE') : '';
     } else {
-      S.vel.y = lerp(S.vel.y, -5.2, damp(1.6, dt));
-      const tx = m.x * 11, tz = m.z * 11; S.vel.x = lerp(S.vel.x, tx, damp(0.9, dt)); S.vel.z = lerp(S.vel.z, tz, damp(0.9, dt));
+      S.vel.y = lerp(S.vel.y, agl < 14 ? -4.5 : -11.5, damp(agl < 14 ? 3 : 1.6, dt));   // a fast canopy, with a flare just above the ground
+      const tx = m.x * 16, tz = m.z * 16; S.vel.x = lerp(S.vel.x, tx, damp(0.9, dt)); S.vel.z = lerp(S.vel.z, tz, damp(0.9, dt));
       hud.prompt.innerHTML = '';
     }
     S.pos.addScaledVector(S.vel, dt);
@@ -610,6 +636,7 @@ body.game-on > canvas { filter: contrast(1.1) saturate(1.22) brightness(1.02); c
     if (S.mode === 'air') chaseCamera(dt, 0.6, 7 + Math.min(8, Math.abs(S.vel.y) * 0.1), 0);
     else chaseCamera(dt, 3, 11, 0);
     hud.alt.innerHTML = Math.max(0, Math.round(agl)) + '<small>m</small>';
+    updateTrails(S.mode === 'air' || (S.mode === 'chute' && S.t < 3), S.mode === 'air' ? clamp((S.vel.length() - 12) / 40, 0, 0.9) : clamp(0.5 - S.t * 0.2, 0, 0.5));
   }
   function updateFoot(dt) {
     const m = move(), sprint = K.has('ShiftLeft') || K.has('ShiftRight');
@@ -770,6 +797,7 @@ body.game-on > canvas { filter: contrast(1.1) saturate(1.22) brightness(1.02); c
     else if (S.mode === 'foot') updateFoot(dt);
     else if (S.mode === 'car') updateCarMode(dt);
     if (planeS.gone && S.mode !== 'plane') { planeS.gone += dt; planeStep(dt); planeS.y += dt * 8; planeS.spd += dt * 6; if (planeS.gone > 45) { planeObj.visible = false; planeS.gone = 0; } }
+    if (TR.lines && S.mode !== 'air' && S.mode !== 'chute') TR.lines.visible = false;
     if (S.mode !== 'car') { hud.speed.textContent = ''; }
     if (S.mode !== 'air' && S.mode !== 'chute') hud.alt.textContent = '';
     // cars: every car runs its own physics (the driven one is updated in its mode)
