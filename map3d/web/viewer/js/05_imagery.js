@@ -59,11 +59,17 @@ const IMG_KIND = { ground: 'sat', forest: 'sat', park: 'sat', building: 'bld' };
 const imgOn = { sat: false, bld: false };
 const SAT_CREDIT = 'Imagerie Esri, Maxar, Earthstar Geographics';
 const GEO0 = CFG.geo || { lat: 0, lon: 0, half: H };
-function metresToLonLat(x, y) {   // model-local metres (east, north) -> lon/lat; linear is exact to well under a metre over a tile
+function metresPerDegree() {   // metres per degree of longitude and latitude at the model's centre
   const f = GEO0.lat * Math.PI / 180;
-  const mLat = 111132.92 - 559.82 * Math.cos(2 * f) + 1.175 * Math.cos(4 * f);
-  const mLon = 111412.84 * Math.cos(f) - 93.5 * Math.cos(3 * f);
+  return [111412.84 * Math.cos(f) - 93.5 * Math.cos(3 * f), 111132.92 - 559.82 * Math.cos(2 * f) + 1.175 * Math.cos(4 * f)];
+}
+function metresToLonLat(x, y) {   // model-local metres (east, north) -> lon/lat; linear is exact to well under a metre over a tile
+  const [mLon, mLat] = metresPerDegree();
   return [GEO0.lon + x / mLon, GEO0.lat + y / mLat];
+}
+function lonLatToMetres(lon, lat) {   // the inverse: lon/lat -> model-local (east, north) metres
+  const [mLon, mLat] = metresPerDegree();
+  return [(lon - GEO0.lon) * mLon, (lat - GEO0.lat) * mLat];
 }
 const tileSlots = { free: 8, queue: [] };
 function withTileSlot(fn) {

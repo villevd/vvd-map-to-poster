@@ -151,11 +151,17 @@
     border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); }
   #ugTopLegend[hidden], #ugTopLegend .ugTopBody[hidden] { display: none; }
   #ugTopLegend .ugTopHead { background: none; border: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
-  #ugTopLegend .ugTopBody { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 8px; }
-  #ugTopLegend .ugTopRow { display: flex; gap: 8px; align-items: flex-start; max-width: 300px; }
+  #ugTopLegend .ugTopBody { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; max-height: 45vh; overflow-y: auto; }
+  #ugTopLegend .ugTopRow { display: flex; gap: 6px; align-items: flex-start; max-width: 260px; }
   #ugTopLegend .ugTopRow i { flex: none; width: 12px; height: 12px; margin-top: 3px; border-radius: 3px; }
   #ugTopLegend .ugTopRow span { display: flex; flex-direction: column; }
   #ugTopLegend .ugTopRow small { opacity: .7; font-size: 11px; }
+  @media (max-width: 720px) {
+    #ugTopLegend { top: 8px; font-size: 11px; max-width: calc(100vw - 16px); padding: 6px 9px; }
+    #ugTopLegend .ugTopBody { flex-direction: column; gap: 5px; }
+    #ugTopLegend .ugTopRow { max-width: none; }
+    #ugTopLegend .ugTopRow small { font-size: 10px; }
+  }
 
   /* Embedded in another site (?embed=1): developer panels stay out of the visitor's way */
   body.embed #perfHud, body.embed #activity, body.embed #perf, body.embed #cakeBox, body.embed #findBox { display: none !important; }

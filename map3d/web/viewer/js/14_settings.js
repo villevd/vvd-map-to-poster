@@ -2,15 +2,19 @@
 // Layers, imagery, exaggeration, sun, fog and quality come back as they were left. The theme is not stored here:
 // the GUI chooses it per model.
 const VIEW_KEY = 'map3d-view';
-const VIEW_IDS = ['satOn', 'texOn', 'treeMatch', 'treeRandom', 'followBox', 'fogOn', 'shadowsOn', 'fowOn', 'exag', 'bexag', 'texag', 'az', 'el', 'dd', 'tspeed', 'rotSpeed', 'quality', 'cullOn', 'cullMin', 'roadOp', 'ugMode', 'ugPos', 'ugSize', 'ugDepth', 'ugXray', 'ugWater', 'ugEsker', 'ugMines', 'ugDrill', 'ugClaims'];
+const VIEW_IDS = ['satOn', 'texOn', 'treeMatch', 'treeRandom', 'followBox', 'fogOn', 'shadowsOn', 'fowOn', 'exag', 'bexag', 'texag', 'az', 'el', 'dd', 'tspeed', 'rotSpeed', 'quality', 'cullOn', 'cullMin', 'roadOp', 'ugOn', 'ugMode', 'ugPos', 'ugSize', 'ugDepth', 'ugXray', 'ugWater', 'ugEsker', 'ugMines', 'ugDrill', 'ugClaims', 'real', 'tod', 'wxPreset', 'wxTemp', 'wxCloud', 'rainOn', 'rainAmt', 'snowOn', 'snowAmt', 'windAmt'];
 const VIEW_GROUPS = ['building', 'tree', 'roads', 'markings', 'traffic'];
 const groupBox = g => document.querySelector(`input[data-group="${g}"]`) || (PARENT_DOC && PARENT_DOC.querySelector(`input[data-group="${g}"]`));
 let viewRestoring = false;
-function viewSave() {
+function viewGather() {   // the settings as they are now (what the browser remembers, and what a shared link carries)
   const s = {};
   for (const id of VIEW_IDS) { const el = $(id); if (el) s[id] = el.type === 'checkbox' ? el.checked : el.value; }
   for (const g of VIEW_GROUPS) { const el = groupBox(g); if (el) s['group:' + g] = el.checked; }
-  try { localStorage.setItem(VIEW_KEY, JSON.stringify(s)); } catch (e) {}
+  return s;
+}
+function viewSave() {
+  try { localStorage.setItem(VIEW_KEY, JSON.stringify(viewGather())); } catch (e) {}
+  shareWriteSoon();
 }
 function viewRestore() {
   let s = {};
@@ -40,7 +44,14 @@ for (const doc of [document, PARENT_DOC]) {
   if (!doc) continue;
   for (const type of ['change', 'input']) doc.addEventListener(type, () => { if (!viewRestoring) viewSave(); }, true);
 }
+// A shared link's settings replace the saved ones for this load (they are what the sender saw)
+const shareS = shareSettings();
+if (shareS) { try { localStorage.setItem(VIEW_KEY, JSON.stringify(shareS)); } catch (e) {} }
 viewRestore();
+const shareTheme = SHARE.get('theme'), thSel = $('themeSel');
+if (shareTheme && thSel && [...thSel.options].some(o => o.value === shareTheme) && thSel.value !== shareTheme) {
+  thSel.value = shareTheme; thSel.dispatchEvent(new Event('change', { bubbles: true }));
+}
 
 // The camera: where you left it, per model (so a reload does not turn you back to the start view)
 const CAM_KEY = 'map3d-cam:' + [CFG.geo.lat, CFG.geo.lon, CFG.geo.half, CFG.tiles].join(',');
@@ -54,9 +65,12 @@ function camRestore() {
   } catch (e) {}
   return false;
 }
-camRestore();
-horizonView();   // Sky view is the default on every load (the saved position is kept; only the tilt and low elevation are applied)
-controls.addEventListener('end', camSave);
+// a shared link's view wins over the saved one; otherwise the saved view, else the sky view
+if (!shareApplyCamera()) {
+  camRestore();
+  homeTilt();   // the default view on every load: the saved place is kept, the angle and zoom are the default ones
+}
+controls.addEventListener('end', () => { camSave(); shareWriteSoon(); });
 
 // Depth precision: the near and far planes follow the camera instead of spanning the whole model all the time.
 // A 30 m / 90 km range leaves centimetres of depth error far away, which is what makes roofs shimmer (z-fighting).
