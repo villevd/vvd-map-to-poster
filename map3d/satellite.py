@@ -115,6 +115,24 @@ def needed_tiles(cfg: dict) -> set[tuple[int, int, int]]:
     return wanted
 
 
+def detail_tiles(cfg: dict, zoom: int) -> set[tuple[int, int, int]]:
+    """Every picture tile at ``zoom`` that covers the model (the sharp close-up picture the game drapes around the player)."""
+    geo = cfg.get("geo") or {}
+    if "lat" not in geo or "lon" not in geo or not cfg.get("groups"):
+        return set()
+    half = float(cfg["tileSize"]) / 2
+    out: set[tuple[int, int, int]] = set()
+    for cx, cz in {(float(g["center"][0]), float(g["center"][1])) for g in cfg["groups"]}:
+        w, s = _lonlat(cx - half, -cz - half, float(geo["lat"]), float(geo["lon"]))
+        e, n = _lonlat(cx + half, -cz + half, float(geo["lat"]), float(geo["lon"]))
+        ax, ay = _merc(w, n, zoom)
+        bx, by = _merc(e, s, zoom)
+        for y in range(math.floor(ay), math.floor(by) + 1):
+            for x in range(math.floor(ax), math.floor(bx) + 1):
+                out.add((zoom, x, y))
+    return out
+
+
 def prefetch(cfg: dict, cache_dir=None, log=print) -> dict[str, bytes]:
     """Download (or read from the disk cache) every picture a baked model's default ground needs.
 

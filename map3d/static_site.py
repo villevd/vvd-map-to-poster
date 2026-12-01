@@ -96,7 +96,7 @@ def _stream_rows(db: Path, sql: str):
 
 
 def export_static(db_path: str | Path, out_dir: str | Path, satellite: bool = True, log=print,
-                  part_bytes: int = PART_BYTES) -> Path:
+                  part_bytes: int = PART_BYTES, detail_zoom: int = 19) -> Path:
     """Write the static site for a baked map into ``out_dir`` (created; an existing ``index.html`` is replaced)."""
     from . import viewer                        # heavy (the viewer template)
 
@@ -154,11 +154,36 @@ def export_static(db_path: str | Path, out_dir: str | Path, satellite: bool = Tr
             log(f"  {stored} of {len(wanted)} tiles available")
     elif stored:
         log(f"  {stored} tiles")
+    if stored and satellite and detail_zoom:     # sharp close-up pictures for the game (zoom 19 is about 0.2 m per pixel)
+        z = detail_zoom
+        while z > 17 and len(satellite_mod.detail_tiles(cfg, z)) > satellite_mod.BAKE_LIMIT:
+            z -= 1
+        wanted = sorted(satellite_mod.detail_tiles(cfg, z))
+        if wanted and len(wanted) <= satellite_mod.BAKE_LIMIT:
+            log(f"Close-up pictures (zoom {z}): fetching {len(wanted)} tiles (cached on this computer for next time) ...")
+
+            def detail(t):
+                if (out / "sat" / str(t[0]) / str(t[1]) / f"{t[2]}.jpg").exists():
+                    return True
+                data = satellite_mod.fetch_tile(*t)
+                if data:
+                    _write(out / "sat" / str(t[0]) / str(t[1]) / f"{t[2]}.jpg", data)
+                return bool(data)
+
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                got = sum(pool.map(detail, wanted))
+            log(f"  {got} of {len(wanted)} close-up tiles available")
     if not stored:
         cfg.pop("satBase", None)               # no tiles: the viewer falls back to fetching them from the source
         cfg.pop("satExt", None)
     else:                                       # tell the viewer which zooms exist, so it never asks for a missing one
         cfg["satZooms"] = sorted(int(d.name) for d in (out / "sat").iterdir() if d.is_dir() and d.name.isdigit())
+
+    cars = db.with_suffix(".cars.json")           # written by `python -m map3d.detect_cars <map.db>`: the cars seen in the aerial pictures
+    if cars.is_file():
+        _write(out / "cars.json", cars.read_bytes())
+        cfg["carsUrl"] = "cars.json"
+        log(f"Cars from the aerial pictures: {cars.name}")
 
     log("Page and three.js ...")
     html = viewer.render_page(viewer._cfg_json(cfg), "", cfg.get("title", ""), cfg["bg"], cfg.get("text", "#ffffff"))
@@ -183,10 +208,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("out", help="folder to write (created if needed)")
     ap.add_argument("--no-satellite", action="store_true",
                     help="do not fetch satellite tiles missing from the map (tiles stored in the map are always exported)")
+    ap.add_argument("--detail-zoom", type=int, default=19,
+                    help="also bake sharp close-up picture tiles at this zoom for the game (default 19, 0 = off)")
     a = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):      # the pipeline prints warning signs; a Windows console cannot show them
         stream.reconfigure(errors="replace")
-    export_static(a.db, a.out, satellite=not a.no_satellite)
+    export_static(a.db, a.out, satellite=not a.no_satellite, detail_zoom=a.detail_zoom)
     return 0
 
 

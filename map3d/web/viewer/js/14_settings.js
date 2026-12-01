@@ -109,6 +109,7 @@ renderer.setAnimationLoop(now => {
   }
   PRECIP.update(now);
   PERF.frame(now);
+  treeWindTick();   // 19_trees.js: wind time and on/off
   if (tick++ % 6 === 0) updateTiles();
   adapt(now);
   stepRealistic(now);

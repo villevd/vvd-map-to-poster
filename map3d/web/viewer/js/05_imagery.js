@@ -373,6 +373,7 @@ async function finishGroup(tile, lod, lv, el, parsed, actId) {
     if (m.base !== undefined) g.setAttribute('aBase', new THREE.BufferAttribute(new Float32Array(buf, m.base, m.nv), 1));
     if (m.base !== undefined) heightScale(mat, m.role === 'tree' ? heightU.uTF : heightU.uBF);
     cutMaterial(mat);   // the underground cutaway can discard what lies inside its cut region
+    if (m.role === 'tree' && m.base !== undefined) treeLeafPatch(mat, true);   // 19_trees.js: height shade and wind sway
     const mesh = new THREE.Mesh(g, mat);
     if (m.variant !== undefined && m.tint !== undefined) {
       mesh.userData.treeVar = { n: m.nv, grey: pw.grey, variant: new Uint8Array(buf, m.variant, m.nv) };
@@ -381,6 +382,7 @@ async function finishGroup(tile, lod, lv, el, parsed, actId) {
       mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
       if (m.base !== undefined) heightScale(mesh.customDepthMaterial, m.role === 'tree' ? heightU.uTF : heightU.uBF);
       cutMaterial(mesh.customDepthMaterial);   // a cut-away piece of the city must not keep casting its shadow
+      if (m.role === 'tree' && m.base !== undefined) treeLeafPatch(mesh.customDepthMaterial, false);   // shadows sway with the crowns
     }
     Object.assign(mesh.userData, { role: m.role, group: m.group, cast: m.cast, receive: m.receive, img: IMG_KIND[m.role] });
     if (m.cell) mesh.userData.cellC = new THREE.Vector3(m.cell[0], m.cell[1], m.cell[2]);   // tree cell: culled by its own distance
