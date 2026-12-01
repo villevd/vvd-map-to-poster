@@ -7,6 +7,7 @@ const CFG = JSON.parse(document.getElementById('cfg').textContent);
 const QS = new URLSearchParams(location.search);
 const EMBED = QS.has('embed');
 if (EMBED) document.body.classList.add('embed');
+if (EMBED && QS.get('clean') === '1') document.body.classList.add('clean');   // ?embed=1&clean=1: just the map
 if (QS.get('panel') === '0') document.body.classList.add('nopanel');
 // When the GUI shows this page in a frame it moves the settings panel into its own sidebar; lookups then follow it there
 let PARENT_DOC = null;

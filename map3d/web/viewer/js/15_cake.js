@@ -2,6 +2,7 @@
 // The model is rendered as a square cake (one still PNG, see renderCakePng): the city is the icing, the sides show layers of fudge, cream and sponge,
 // and candles stand on the top with flickering flames. Everything lives in its own group
 // (not under `root`), so tiles, themes and chunk loading never touch it. Turning it off restores the colours.
+const CAKE_AZ = 180;   // the camera stands due south, looking north: north is up in the picture
 const cake = { on: false, busy: false, group: null, candles: [], flames: [], probeUntil: 0, nextProbe: 0, savedOv: null };
 const CAKE_COLOURS = {
   ground: [1.00, 0.93, 0.82], water: [0.52, 0.74, 0.96], park: [0.62, 0.86, 0.62], forest: [0.45, 0.72, 0.50],
@@ -319,42 +320,165 @@ function cakeProbe() {   // stand each candle on whatever is under it (roof, gro
   return missing;
 }
 
-// A message set on an arc standing over the cake, like a rainbow banner: the letters follow the arc and point outward,
-// and the arc faces the camera. `centreY` is the height of the arc's centre; `azimuth` is the camera's compass bearing.
-function cakeTextArch(text, W, centreY, azimuth) {
-  const FONT = '800 220px "Segoe UI", "Trebuchet MS", system-ui, sans-serif', PH = 320;
+// Balloon lettering: every letter is an inflated, shiny metallic foil balloon. The glyphs are drawn on a canvas, turned into a
+// distance field, and pushed out into a pillow (round tube across thin strokes, edge pinched shut like a foil seam). The
+// same mesh is either left flat (the line below the cake) or bent around an arc (the line over the candles).
+const BALLOON_COLOURS = [0x1b6b34];   // forest green, every letter
+
+// A bright photo-studio for the metal to reflect: soft boxes on a dark-to-light gradient. Without one a mirror shows nothing.
+function cakeStudioEnv() {
+  const s = new THREE.Scene(), hdr = v => new THREE.Color(v, v, v);
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec3 vDir; void main() { float h = vDir.y; vec3 c = h > 0.0 ? mix(vec3(0.75, 0.80, 0.9), vec3(1.6, 1.7, 1.9), smoothstep(0.0, 0.8, h)) : mix(vec3(0.75, 0.7, 0.65), vec3(0.08, 0.07, 0.07), smoothstep(0.0, 0.5, -h)); gl_FragColor = vec4(c, 1.0); }',
+  })));
+  const box = (w, h, v, az, el, tint) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: tint ? new THREE.Color(tint).multiplyScalar(v) : hdr(v), side: THREE.DoubleSide, toneMapped: false }));
+    m.position.set(14 * Math.cos(el) * Math.sin(az), 14 * Math.sin(el), 14 * Math.cos(el) * Math.cos(az)); m.lookAt(0, 0, 0); s.add(m);
+  };
+  box(12, 7, 9, 0.5, 0.55, 0); box(7, 12, 7, -1.1, 0.25, 0); box(14, 3, 6, 2.6, 0.7, 0); box(6, 6, 5, 3.6, 0.1, 0xfff0e0);
+  box(18, 2.5, 4, 0, 1.2, 0); box(5, 10, 3, 1.6, 0.0, 0xcfe6ff);
+  const gen = new THREE.PMREMGenerator(renderer), tex = gen.fromScene(s, 0.02, 0.1, 100).texture;
+  gen.dispose(); return tex;
+}
+
+// Draws the line, one glyph at a time with a gap so that neighbouring balloons never fuse.
+function cakeBalloonGlyphs(text) {
+  const FONT = '900 220px "Arial Rounded MT Bold", "Segoe UI", "Trebuchet MS", system-ui, sans-serif', PH = 320, GAP = 22, PAD = 60;
   const probe = document.createElement('canvas').getContext('2d'); probe.font = FONT;
-  const cw = Math.ceil(probe.measureText(text).width) + 120;
+  const chars = [...text], spans = []; let x = PAD;
+  for (const ch of chars) { const w = probe.measureText(ch).width; spans.push({ x0: x, x1: x + w, ch }); x += w + GAP; }
+  const cw = Math.ceil(x - GAP + PAD);
   const c = document.createElement('canvas'); c.width = cw; c.height = PH;
-  const g = c.getContext('2d'); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  const grad = g.createLinearGradient(0, 40, 0, PH - 40); grad.addColorStop(0, '#ff8fb8'); grad.addColorStop(1, '#ffc94d');
-  g.lineWidth = 34; g.strokeStyle = '#5a2d1b'; g.strokeText(text, cw / 2, PH / 2 + 8);
-  g.lineWidth = 12; g.strokeStyle = '#fff6e6'; g.strokeText(text, cw / 2, PH / 2 + 8);
-  g.fillStyle = grad; g.fillText(text, cw / 2, PH / 2 + 8);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const R = W * 0.95;
-  let h = W * 0.3;
-  const spanOf = hh => (hh * cw / PH) / (R + hh / 2);
-  if (spanOf(h) > 3.3) h *= 3.3 / spanOf(h);            // a long message gets smaller letters, never more than ~190 degrees
-  const span = spanOf(h), seg = 120, pos = [], uv = [], idx = [];
-  for (let i = 0; i <= seg; i++) {
-    const t = i / seg, th = Math.PI / 2 + span / 2 - t * span, cs = Math.cos(th), sn = Math.sin(th);   // left to right over the top
-    pos.push(R * cs, R * sn, 0, (R + h) * cs, (R + h) * sn, 0); uv.push(t, 0, t, 1);
-    if (i) { const a = 2 * i - 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const g = c.getContext('2d'); g.font = FONT; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  for (const s of spans) g.fillText(s.ch, s.x0, PH / 2 + 8);
+  let k = 0; for (const s of spans) s.col = s.ch.trim() ? BALLOON_COLOURS[k++ % BALLOON_COLOURS.length] : 0;
+  return { g, cw, PH, spans };
+}
+
+// The inflated mesh. `place(px, py, pz)` turns a canvas point (pixels, y down) and a depth into a world position.
+function cakeBalloonGeometry(gl, place) {
+  const { g, cw, PH, spans } = gl, S = 2, gw = Math.ceil(cw / S) + 1, gh = Math.ceil(PH / S) + 1, DC = 14;
+  const a = g.getImageData(0, 0, cw, PH).data, n = gw * gh;
+  const inside = new Uint8Array(n), d = new Float32Array(n);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+    const px = Math.min(cw - 1, i * S), py = Math.min(PH - 1, j * S), k = j * gw + i;
+    inside[k] = a[(py * cw + px) * 4 + 3] > 127 ? 1 : 0; d[k] = inside[k] ? 1e9 : 0;
+  }
+  const rel = (k, i, j, di, dj, w) => { const ii = i + di, jj = j + dj; if (ii >= 0 && ii < gw && jj >= 0 && jj < gh) d[k] = Math.min(d[k], d[jj * gw + ii] + w); };
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const k = j * gw + i; if (!inside[k]) continue; rel(k, i, j, -1, 0, 1); rel(k, i, j, 0, -1, 1); rel(k, i, j, -1, -1, 1.414); rel(k, i, j, 1, -1, 1.414); }
+  for (let j = gh - 1; j >= 0; j--) for (let i = gw - 1; i >= 0; i--) { const k = j * gw + i; if (!inside[k]) continue; rel(k, i, j, 1, 0, 1); rel(k, i, j, 0, 1, 1); rel(k, i, j, 1, 1, 1.414); rel(k, i, j, -1, 1, 1.414); }
+  // profile: a circular cross-section, zero at the edge, then a light blur to hide the distance transform's ripples
+  let hgt = new Float32Array(n);
+  for (let k = 0; k < n; k++) if (inside[k]) { const t = Math.min(1, Math.max(0, (d[k] - 1) / DC)); hgt[k] = DC * S * Math.sqrt(1 - (1 - t) * (1 - t)); }
+  for (let pass = 0; pass < 2; pass++) {
+    const nx = hgt.slice();
+    for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) {
+      const k = j * gw + i; if (!inside[k] || d[k] <= 1.5) continue;
+      let s = 0, c = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const q = k + dj * gw + di; if (inside[q]) { s += hgt[q]; c++; } }
+      nx[k] = s / c;
+    }
+    hgt = nx;
+  }
+  const colAt = new Uint32Array(gw);
+  for (let i = 0; i < gw; i++) { const px = i * S; let best = spans[0], bd = 1e9; for (const s of spans) { const dd = px < s.x0 ? s.x0 - px : px > s.x1 ? px - s.x1 : 0; if (dd < bd) { bd = dd; best = s; } } colAt[i] = best.col; }
+  const pos = [], col = [], idx = [], fr = new Int32Array(n).fill(-1), bk = new Int32Array(n).fill(-1), cc = new THREE.Color(), p = new THREE.Vector3();
+  const push = (k, i, j, z) => {
+    place(i * S, j * S, z, p); pos.push(p.x, p.y, p.z); cc.setHex(colAt[i]); col.push(cc.r, cc.g, cc.b); return pos.length / 3 - 1;
+  };
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+    const k = j * gw + i; if (!inside[k]) continue;
+    fr[k] = push(k, i, j, hgt[k]); bk[k] = hgt[k] < 0.01 ? fr[k] : push(k, i, j, -hgt[k]);   // the seam is welded shut
+  }
+  for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) {
+    const A = j * gw + i, B = A + 1, C = A + gw, D = C + 1;
+    if (!(inside[A] && inside[B] && inside[C] && inside[D])) continue;
+    idx.push(fr[A], fr[C], fr[B], fr[B], fr[C], fr[D]);
+    idx.push(bk[A], bk[B], bk[C], bk[B], bk[D], bk[C]);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, toneMapped: false }));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  return geo;
+}
+
+function cakeBalloonMesh(geo) {
+  if (!cake.studioEnv) cake.studioEnv = cakeStudioEnv();
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, metalness: 1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04,
+    envMap: cake.studioEnv, envMapIntensity: 1.6, side: THREE.DoubleSide });
+  return new THREE.Mesh(geo, m);
+}
+
+// A message set on an arc standing over the cake, like a rainbow banner: the letters follow the arc and point outward,
+// and the arc faces the camera. `centreY` is the height of the arc's centre; `azimuth` is the camera's compass bearing.
+function cakeTextArch(text, W, topY, azimuth) {   // topY: height the ends of the arch should clear (the candles' tips)
+  const gl = cakeBalloonGlyphs(text), { cw, PH } = gl;
+  const h = W * 0.3, L = h * cw / PH, SPAN = 1.5;      // a gentle arch, about 85 degrees, not a circle
+  const R = Math.min(W * 4, Math.max(W * 0.95, L / SPAN - h / 2)), span = Math.min(SPAN, L / (R + h / 2)), k = h / PH;
+  const geo = cakeBalloonGeometry(gl, (px, py, pz, out) => {
+    const th = Math.PI / 2 + span / 2 - px / cw * span, r = R + (PH - py) * k;   // left to right over the top
+    out.set(r * Math.cos(th), r * Math.sin(th), pz * k);
+  });
   const dir = dirFromCompass(azimuth, 27), grp = new THREE.Group();
   grp.rotation.y = Math.atan2(dir.x, dir.z);               // the arc's plane faces the camera
-  grp.position.set(0, centreY, 0); grp.add(mesh);
-  cake.textTex = tex;
-  return { group: grp, top: centreY + R + h };
+  grp.position.set(0, topY - R * Math.cos(span / 2) + W * 0.04, 0); grp.add(cakeBalloonMesh(geo));
+  return { group: grp };
+}
+
+// The line below the cake. On the round cake it runs along a circle around the plate (letters upright, facing outwards,
+// centred on the camera's side); on the square one it is a straight line along the front.
+function cakeTextBelow(text, W, baseY, azimuth, round) {
+  const gl = cakeBalloonGlyphs(text), { cw, PH } = gl;
+  const dir = dirFromCompass(azimuth, 27), hl = Math.hypot(dir.x, dir.z) || 1, hx = dir.x / hl, hz = dir.z / hl;
+  if (!round) {
+    const k = Math.min(W * 0.26 / PH, W * 2.5 / cw);
+    const geo = cakeBalloonGeometry(gl, (px, py, pz, out) => out.set((px - cw / 2) * k, (PH - py) * k, pz * k));
+    const grp = new THREE.Group(); grp.rotation.y = Math.atan2(dir.x, dir.z);
+    grp.position.set(hx * W * 1.5, baseY, hz * W * 1.5); grp.add(cakeBalloonMesh(geo));
+    return { group: grp };
+  }
+  const Rc = W * 1.4, k = Math.min(W * 0.26 / PH, 2.2 * Rc / cw);     // at most ~125 degrees of the circle
+  const rx = hz, rz = -hx;                                            // the camera's right-hand side
+  const geo = cakeBalloonGeometry(gl, (px, py, pz, out) => {
+    const s = (px - cw / 2) * k / Rc, c = Math.cos(s), sn = Math.sin(s), r = Rc + pz * k;
+    out.set(r * (c * hx + sn * rx), baseY + (PH - py) * k, r * (c * hz + sn * rz));
+  });
+  const grp = new THREE.Group(); grp.add(cakeBalloonMesh(geo));
+  return { group: grp };
+}
+
+// Colourful sparkles scattered behind the cake (camera-facing stars), so the picture is not left on a blank background.
+function cakeSparkleTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.12, 'rgba(255,255,255,0.8)'); r.addColorStop(0.4, 'rgba(255,255,255,0.12)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = '#fff';
+  for (const [w, h] of [[3.5, 62], [62, 3.5]]) { g.beginPath(); g.moveTo(64 - w, 64); g.lineTo(64, 64 - h); g.lineTo(64 + w, 64); g.lineTo(64, 64 + h); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function cakeSparkles(W, azimuth, centre) {
+  const grp = new THREE.Group(), tex = cakeSparkleTexture(); cake.sparkTex = tex;
+  const dir = dirFromCompass(azimuth, 27), fwd = dir.clone().negate();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
+  const cols = [0xff4fa3, 0xffd23f, 0x3ee6ff, 0xb266ff, 0x2fd45e, 0xff8a3d, 0xff3b3b];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 230; i++) {
+    const x = (rnd() * 2 - 1) * 6.2 * W, y = (rnd() * 2 - 1) * 2.8 * W, back = W * (2.4 + rnd() * 2.5);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cols[i % cols.length], transparent: true, depthWrite: false,
+      opacity: 0.65 + 0.35 * rnd(), toneMapped: false }));
+    sp.position.copy(centre).addScaledVector(right, x).addScaledVector(up, y).addScaledVector(dir, -back);
+    const sz = W * (0.07 + 0.3 * Math.pow(rnd(), 2.5)); sp.scale.set(sz, sz, 1); sp.material.rotation = rnd() * 0.8;
+    grp.add(sp);
+  }
+  return grp;
 }
 
 function cakeDispose() {
-  if (cake.textTex) { cake.textTex.dispose(); cake.textTex = null; }
+  if (cake.sparkTex) { cake.sparkTex.dispose(); cake.sparkTex = null; }
+  if (cake.studioEnv) { cake.studioEnv.dispose(); cake.studioEnv = null; }
   if (cake.undo) { cake.undo.forEach(f => f()); cake.undo = null; }   // the model's own plinth and wall come back
   if (!cake.group) return;
   scene.remove(cake.group);
@@ -404,20 +528,23 @@ async function renderCakePng(round) {
     const msg = ($('cakeText') ? $('cakeText').value : '').trim().slice(0, 60);
     if (msg) {
       const cakeTop = Math.max(...cake.candles.map(c => c.g.position.y)) + W * 0.2 + W * 0.04;   // candle height + flame
-      cake.group.add(cakeTextArch(msg, W, cakeTop, CFG.camera.azimuth).group);
+      cake.group.add(cakeTextArch(msg, W, cakeTop - W * 0.3, CAKE_AZ).group);
     }
     // the look-at point drops, so the camera drops with it and the cake sits higher in the frame (its bottom edge was cut off)
-    controls.target.set(0, mid.y - W * 0.02 - W * 0.45 + (msg ? W * 0.5 : 0), 0);
-    camera.position.copy(controls.target).add(dirFromCompass(CFG.camera.azimuth, 27).multiplyScalar(W * (msg ? 5.6 : 4.3)));
+    const msg2 = ($('cakeTextBelow') ? $('cakeTextBelow').value : '').trim().slice(0, 60);
+    if (msg2) cake.group.add(cakeTextBelow(msg2, W, box.min.y - W * 0.25, CAKE_AZ, cake.round).group);   // on the table, in front
+    controls.target.set(0, mid.y - W * 0.02 - W * 0.45 + (msg ? W * 0.5 : 0) - (msg2 ? W * 0.4 : 0), 0);
+    camera.position.copy(controls.target).add(dirFromCompass(CAKE_AZ, 27).multiplyScalar(W * 0.63 * ((msg ? 5.6 : 4.3) + (msg2 ? 0.7 : 0))));   // the 16:9 frame has room to spare
+    cake.group.add(cakeSparkles(W, CAKE_AZ, controls.target));
     controls.update(); clipDist = 0; fitClip();
     await nextFrames(40);
     // one big frame, then straight back to the window size within the same tick, so nobody sees it
     const gl = renderer.getContext();
-    const w = Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE)), h = Math.round(w * 3 / 4);
+    const w = Math.min(3840, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE)), h = Math.round(w * 9 / 16);   // 4K UHD, 3840 x 2160
     const aspect = camera.aspect;
     renderer.setPixelRatio(1); renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    scene.background = null; renderer.setClearColor(0x000000, 0);   // no backdrop: the PNG's background is transparent
+    scene.background = null; renderer.setClearColor(0xffffff, 1);   // plain white backdrop
     renderer.render(scene, camera);
     const blob = await new Promise(res => {
       renderer.domElement.toBlob(res, 'image/png');

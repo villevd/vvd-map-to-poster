@@ -165,4 +165,5 @@
 
   /* Embedded in another site (?embed=1): developer panels stay out of the visitor's way */
   body.embed #perfHud, body.embed #activity, body.embed #perf, body.embed #cakeBox, body.embed #findBox { display: none !important; }
+  body.embed.clean #hint, body.embed.clean #t, body.embed.clean #s, body.embed.clean #ui { display: none !important; }   /* a host page draws its own captions */
   body.nopanel #ui { display: none; }

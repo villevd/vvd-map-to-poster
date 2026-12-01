@@ -255,7 +255,10 @@
         ring.material.opacity = 0.45 + 0.5 * s; beam.material.opacity = 0.25 + 0.3 * s;
       }
     }
-    return { open, close, update, isOpen: () => !box.hidden };
+    function cancelFly() { fly = null; }
+    // terrain height under a model point; `fresh` rebuilds the index (the terrain streams in while the page is open)
+    function groundAt(x, z, fresh) { if (fresh) tIndex = null; return groundY(x, z); }
+    return { open, close, update, cancelFly, groundAt, isOpen: () => !box.hidden };
   }
 
   global.PlaceSearch = { create, toLocal, viewbox };

@@ -22,3 +22,8 @@ Rules that keep parts independent:
 `04b_cut.js` holds the shared cut region and `cutMaterial()` (any material that should vanish inside the cut calls it);
 `09b_underground.js` builds the block of earth (strata walls, slice or pit, mines, drill holes, claims, esker, water table) from
 `CFG.underground`, which `map3d/underground.py` fetches. Everything it draws lives under `root`.
+
+## Embedding API (`js/16_embed_api.js`)
+A page that shows the viewer in an iframe (`?embed=1`, plus `&clean=1` to hide its own captions) can drive it with
+`postMessage({vvd:'map', cmd:'camera'|'highlight'|'clear'|'orbit', ...}, '*')`; the viewer answers `{vvd:'map', event:'ready'|'arrived'|'error'}`.
+Arguments are documented at the top of the file. Used by vvd-photo-metadata's Conseils de quartier player.

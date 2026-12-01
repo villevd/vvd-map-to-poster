@@ -105,7 +105,9 @@ if ($tooBig) { Fail ("File over Cloudflare's 25 MiB limit: " + ($tooBig.FullName
 Step "Packing carte-bundle.zip"
 $zip = Join-Path $root "carte-bundle.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
-Compress-Archive -Path (Join-Path $site "*") -DestinationPath $zip -CompressionLevel NoCompression   # tiles are already compressed
+# Python writes forward slashes in the entry names. Windows PowerShell 5.1's Compress-Archive writes backslashes,
+# which the Linux runner's unzip rejects.
+Run python @("-c", "import shutil, sys; shutil.make_archive(sys.argv[1], 'zip', sys.argv[2])", ($zip -replace '\.zip$', ''), $site)
 Write-Host ("  {0:N0} MB" -f ((Get-Item $zip).Length / 1MB))
 
 # ---------------------------------------------------------------- 4. publish

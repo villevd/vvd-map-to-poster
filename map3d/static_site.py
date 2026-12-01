@@ -107,7 +107,12 @@ def export_static(db_path: str | Path, out_dir: str | Path, satellite: bool = Tr
     # Settings: relative URLs, no edge chunks (they need the Python server), underground data baked in
     cfg.pop("chunks", None)
     cfg.update(static=True, blobBase="blob/", blobExt=".bin", satBase="sat/", satExt=".jpg")
+    # The data saved in the .db may be old or partial (e.g. baked while SIGEOM was down: mines but no drill holes or
+    # eskers), so ask again (the permanent SIGEOM store answers offline) and only keep the saved copy if that fails.
+    saved_ug = cfg.pop("underground", None)
     viewer._attach_underground(cfg)
+    if saved_ug and "underground" not in cfg:
+        cfg["underground"] = saved_ug
 
     log("Mesh tiles ...")
     n = size = 0
