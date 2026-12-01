@@ -307,6 +307,7 @@ function ugInit() {
         // size 2.5: at size 1 the names were about 6 px tall on a 1000 px screen (unreadable); size 5 made them huge
         const sp = textSprite(s.name + (known ? ` · ${Math.round(s.depth_m)} m` : ''), '#' + col.getHexString(), 2.5);
         sp.position.set(x, y + r * 21, z); S.labels.push(sp); f.add(sp);
+        sp.userData.baseY = y; sp.userData.lift = r * 21;   // the lift is a screen-side height: root stretches it, ugUpdate divides that out
       }
       pick.mines.push({ x, y: y + r * 15, z, s });
     });
@@ -614,6 +615,8 @@ function ugInit() {
       // only the height is stretched by root.scale.y (the sprite's width is not), so the width gets it back: otherwise
       // the text is squeezed sideways as the exaggeration grows
       sp.scale.set(h * root.scale.y * sp.userData.aspect, h, 1);
+      // mine labels hang a fixed height above the ground: the exaggeration must not lift them away from their mine
+      if (sp.userData.lift !== undefined) sp.position.y = sp.userData.baseY + sp.userData.lift / root.scale.y;
     }
     if (S.pulse) for (const o of S.pulse) o.scale.setScalar(pulse);   // a cached list: no tree walk per frame
   };

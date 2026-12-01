@@ -157,6 +157,8 @@ def export_static(db_path: str | Path, out_dir: str | Path, satellite: bool = Tr
     if not stored:
         cfg.pop("satBase", None)               # no tiles: the viewer falls back to fetching them from the source
         cfg.pop("satExt", None)
+    else:                                       # tell the viewer which zooms exist, so it never asks for a missing one
+        cfg["satZooms"] = sorted(int(d.name) for d in (out / "sat").iterdir() if d.is_dir() and d.name.isdigit())
 
     log("Page and three.js ...")
     html = viewer.render_page(viewer._cfg_json(cfg), "", cfg.get("title", ""), cfg["bg"], cfg.get("text", "#ffffff"))

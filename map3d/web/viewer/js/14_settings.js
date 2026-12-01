@@ -70,6 +70,7 @@ function fitClip() {
   camera.updateProjectionMatrix();
 }
 let trafficAcc = 0, trafficFrame = 0;
+const GAME = { on: false, update: null };   // Ctrl+G easter egg (16_game.js): while on, the game drives the camera instead of the orbit controls
 renderer.setAnimationLoop(now => {
   const cpu0 = performance.now();
   const dt = Math.min((now - lastFrameT) / 1000, 0.1);
@@ -82,6 +83,8 @@ renderer.setAnimationLoop(now => {
     trafficUpdate(trafficAcc * (+$('tspeed').value), REAL.on); trafficAcc = 0;
   } else if (!trafficShown) trafficAcc = 0;
   if (planeUpdate) planeUpdate(dtReal);
+  if (GAME.on) GAME.update(dt, now);
+  else {
   keyMove(dt);
   // Left-drag pan moves the view by a share of its distance, so zoomed right in one drag covers only metres and the
   // city cannot be crossed. Pan faster as the camera gets closer: 1x at the start distance, up to 6x when very close.
@@ -89,6 +92,7 @@ renderer.setAnimationLoop(now => {
   controls.update();
   if (skyDir) camera.lookAt(camera.position.x + skyDir.x, camera.position.y + skyDir.y, camera.position.z + skyDir.z);
   fitClip();
+  }
   PRECIP.update(now);
   PERF.frame(now);
   if (tick++ % 6 === 0) updateTiles();

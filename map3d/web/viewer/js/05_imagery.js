@@ -115,12 +115,21 @@ async function buildSatCanvas(tile, boost = 0, cap = 144) {
   const tile2lat = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / 2 ** z))) * 180 / Math.PI;
   // Zoom that gives about one picture pixel per canvas pixel, lowered until the tile needs a sane number of fetches
   let z = Math.min(boost ? 19 : 18, Math.max(10,Math.round(Math.log2(156543.03 * Math.cos(GEO0.lat * Math.PI / 180) / (T / S)))));
+  // A static export only holds the zooms it was baked with: asking for another one would be a wall of 404s
+  if (CFG.satZooms && CFG.satZooms.length) {
+    const have = CFG.satZooms.filter(v => v <= z);
+    z = have.length ? Math.max(...have) : Math.min(...CFG.satZooms);
+  }
   let x0, x1, y0, y1;
   for (;;) {
     const a = merc(w, n, z), b = merc(e, s, z);
     x0 = Math.floor(a[0]); x1 = Math.floor(b[0]); y0 = Math.floor(a[1]); y1 = Math.floor(b[1]);
     if ((x1 - x0 + 1) * (y1 - y0 + 1) <= cap || z <= 10) break;
-    z -= 1;
+    if (CFG.satZooms && CFG.satZooms.length) {      // next lower zoom that was exported; none left: keep this one
+      const lower = CFG.satZooms.filter(v => v < z);
+      if (!lower.length) break;
+      z = Math.max(...lower);
+    } else z -= 1;
   }
   const cells = [];
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) cells.push([tx, ty]);

@@ -8,5 +8,7 @@
 /carte/index.html
   Cache-Control: public, max-age=300
 /carte/*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), fullscreen=(self)
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
