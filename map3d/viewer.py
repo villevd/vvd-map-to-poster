@@ -261,6 +261,8 @@ def db_page(path: str | Path, name: str) -> str:
     cfg = bakedmap.read_cfg(path)
     cfg["blobBase"] = f"/maps/{quote(name, safe='')}/blob/"
     cfg["satBase"] = f"/maps/{quote(name, safe='')}/sat/"   # picture tiles: stored in the map, else from the computer's cache
+    if Path(path).with_suffix(".cars.json").is_file():     # the cars seen in the aerial pictures (GUI: Detect cars)
+        cfg["carsUrl"] = f"/api/cars?map={quote(name, safe='')}"
     _attach_underground(cfg)
     return render_page(_cfg_json(cfg), "", cfg.get("title", ""), cfg["bg"], cfg.get("text", "#ffffff"))
 

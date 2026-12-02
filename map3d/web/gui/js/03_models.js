@@ -67,7 +67,7 @@ function renderInsights() {
         <a class="mini-btn" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${+lat}&amp;mlon=${+lon}#map=13/${+lat}/${+lon}">Map ↗</a></div>` : ''}
     </div>`;
   const note = c.facts ? '' : `<p class="dim" style="margin:0 0 10px">This model was built before these details were recorded. Rebuild it to see buildings, trees and relief.</p>`;
-  box.innerHTML = `${hero}${note}<div class="stats">${cards}</div>${heights}
+  box.innerHTML = `${hero}${note}<div class="stats">${cards}</div>${heights}<div id="carsBox"></div>
     <details class="card" open><summary><span>Build settings</span><span class="chev">›</span></summary>
       <div class="cbody">
         <div class="rowk"><span>Terrain exaggeration</span><b>×${esc(c.exag ? c.exag.terrain : '—')}</b></div>
@@ -82,6 +82,7 @@ function renderInsights() {
         <li><kbd>Right-drag</kbd> pan across the city</li>
         <li><kbd>Ctrl</kbd> + <kbd>F</kbd> find a place</li>
       </ul></div></details>`;
+  refreshCars();
   const cb = $('#copyCoords');
   if (cb) cb.onclick = () => { try { navigator.clipboard.writeText(coords).then(() => { cb.textContent = 'Copied ✓'; }, () => {}); } catch (e) {} };
 }

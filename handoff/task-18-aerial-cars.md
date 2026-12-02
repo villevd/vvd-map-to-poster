@@ -1,6 +1,6 @@
 # Task 18: cars from the aerial pictures (YOLO) drawn as 3-D cars
 
-Status: code written; waiting for `uv pip install ultralytics` into `.venv`, then run the detection and test in the browser.
+Status: done and checked in the browser. ultralytics 8.4.224 installed into `.venv` with `uv pip install --python .venv/Scripts/python.exe ultralytics`; detection found 2248 cars on the Val-d'Or map (~12 min on CPU); parking lots fill with correctly aligned, correctly coloured cars. Not done: collision with them, GUI-mode serving.
 
 ## Pieces
 - `map3d/detect_cars.py`: `python -m map3d.detect_cars posters/<map>.db` scans the zoom-19 tiles (3x3-tile windows, 2x upscale) with YOLOv8-OBB (DOTA classes "small/large vehicle"), keeps length/width plausible for cars, takes the roof colour from the box, writes `<db>.cars.json` (`[east, z, heading, length, width, r, g, b, conf]`, scene metres).
