@@ -17,6 +17,10 @@ Cloudflare Durable Object. Without the server the game runs solo.
 | C | spawn a go-kart next to you (one at a time) |
 | H | horn (in a car) |
 | M | mute / unmute |
+| X | handbrake (in a car); skip the parachute flare when jumping low |
+| R | start a race |
+| N | next radio station |
+| T | cycle the world visuals preset |
 
 Flow: a plane circles over the centre of the view. Jump, skydive (wind streaks), open the parachute (it flares just above
 the ground), land, then walk and drive. Health goes down on hard landings and crashes; at zero you are WASTED and respawn

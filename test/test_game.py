@@ -37,7 +37,7 @@ def _parts():
 
 
 def _game_parts():
-    return [n for n in _parts() if GAME_PART.match(n)]
+    return [n for n in _parts() if GAME_PART.match(n) and n != "16_embed_api.js"]   # the embed API is not a game part
 
 
 def _text(name):
