@@ -81,6 +81,11 @@ python create_map_poster.py --city <city> --country <country> [options]
 | **OPTIONAL:** `--all-themes` | | Generate posters for all available themes | |
 | **OPTIONAL:** `--width` | `-W` | Image width in inches | 12 (max: 20) |
 | **OPTIONAL:** `--height` | `-H` | Image height in inches | 16 (max: 20) |
+| **OPTIONAL:** `--output-name` | `-o` | File name to save as in `posters/` (see below) | city, theme and date |
+
+`--output-name` takes a file name, not a path. The extension is added (`-o my_poster` and `-o my_poster.png` both save
+`posters/my_poster.png`), `--all-themes` appends `_<theme>` to it, and existing files are never overwritten. With `--3d`
+every output shares the name; the GUI only lists maps with the default name, so keep the default to open them there.
 
 ### Multilingual Support - i18n
 
@@ -193,6 +198,9 @@ python create_map_poster.py --list-themes
 
 # Generate posters for every theme
 python create_map_poster.py -c "Tokyo" -C "Japan" --all-themes
+
+# Choose the file name (saves posters/paris_gift.png)
+python create_map_poster.py -c "Paris" -C "France" -o paris_gift
 ```
 
 ### 3D City Models (`--3d`)

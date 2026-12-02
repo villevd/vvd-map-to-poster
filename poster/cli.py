@@ -9,8 +9,21 @@ from lat_lon_parser import parse
 from .build3d import build_scene_3d, create_poster_3d
 from .osm import get_coordinates
 from .render2d import create_poster
-from .settings import DEFAULT_DISTANCE_2D, DEFAULT_DISTANCE_3D, FILE_ENCODING, THEMES_DIR, THREE_D_OUTPUTS
-from .themes import generate_output_filename, get_available_themes, load_theme, set_active_theme
+from .settings import (
+    DEFAULT_DISTANCE_2D,
+    DEFAULT_DISTANCE_3D,
+    FILE_ENCODING,
+    POSTERS_DIR,
+    THEMES_DIR,
+    THREE_D_OUTPUTS,
+)
+from .themes import (
+    custom_output_stem,
+    generate_output_filename,
+    get_available_themes,
+    load_theme,
+    set_active_theme,
+)
 
 
 def print_examples():
@@ -61,6 +74,7 @@ Options:
   --all-themes      Generate posters for all themes
   --distance, -d    Map radius in meters (default: 18000)
   --list-themes     List all available themes
+  --output-name, -o File name to save as in 'posters/' (default: city, theme and date)
 
 Distance guide:
   4000-6000m   Small/dense cities (Venice, Amsterdam old center)
@@ -96,9 +110,9 @@ def list_themes():
         if description:
             print(f"    {description}")
         print()
+
+
 def main():
-
-
     parser = argparse.ArgumentParser(
         description="Generate beautiful map posters for any city",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -195,6 +209,15 @@ Examples:
         default="png",
         choices=["png", "svg", "pdf"],
         help="Output format for the poster (default: png)",
+    )
+    parser.add_argument(
+        "--output-name",
+        "-o",
+        dest="output_name",
+        type=str,
+        help="File name to save as in 'posters/', instead of city_theme_date. The extension is added; with "
+             "--all-themes the theme is appended. Existing files are not overwritten. With --3d, a custom-named map "
+             "is not listed by the GUI",
     )
     parser.add_argument(
         "--no-railways",
@@ -388,6 +411,24 @@ Examples:
             sys.exit(1)
         themes_to_generate = [args.theme]
 
+    # A custom output name is checked now, before any download or build
+    custom_names = {}
+    if args.output_name is not None:
+        extensions = [args.format]
+        if args.three_d:
+            extensions = [args.format if o == "poster" else o for o in outputs_3d]
+        try:
+            stem = custom_output_stem(args.output_name, extensions)
+        except ValueError as e:
+            print(f"Error: {e}")
+            sys.exit(1)
+        custom_names = {t: f"{stem}_{t}" if args.all_themes else stem for t in themes_to_generate}
+        paths = [os.path.join(POSTERS_DIR, f"{n}.{ext}") for n in custom_names.values() for ext in extensions]
+        existing = [p for p in paths if os.path.exists(p)]
+        if existing:
+            print(f"Error: not overwriting existing file(s): {', '.join(existing)}")
+            sys.exit(1)
+
     print("=" * 50)
     print("City Map Poster Generator")
     print("=" * 50)
@@ -431,7 +472,8 @@ Examples:
         for theme_name in themes_to_generate:
             set_active_theme(load_theme(theme_name))
             if args.three_d:
-                output_file = generate_output_filename(args.city, f"{theme_name}_3d", args.format)
+                output_file = generate_output_filename(args.city, f"{theme_name}_3d", args.format,
+                                                       custom_names.get(theme_name))
                 create_poster_3d(
                     scene_3d,
                     args.city,
@@ -452,7 +494,7 @@ Examples:
                     theme_name=theme_name,
                 )
                 continue
-            output_file = generate_output_filename(args.city, theme_name, args.format)
+            output_file = generate_output_filename(args.city, theme_name, args.format, custom_names.get(theme_name))
             create_poster(
                 args.city,
                 args.country,

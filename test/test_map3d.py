@@ -197,8 +197,10 @@ class Exporters(unittest.TestCase):
         self.assertIn("const PRECIP", html)
         self.assertIn("setDrawRange", html)                      # intensity = how many particles are drawn
         self.assertIn("uTime * speed", html)                     # positions come from a time uniform in the shader ...
-        for old in ("RAIN_DROPS", "SNOW_FLAKES", "R.pos", "S.pos"):
-            self.assertNotIn(old, html)                          # ... not from per-frame CPU updates
+        for old in ("RAIN_DROPS", "SNOW_FLAKES"):
+            self.assertNotIn(old, html)
+        for old in (r"(?<![A-Za-z])R\.pos",):   # the viewer's own S.pos (player state) is unrelated
+            self.assertNotRegex(html, old)                          # ... not from per-frame CPU updates
 
     def test_html_has_manual_weather(self):
         with tempfile.TemporaryDirectory() as d:

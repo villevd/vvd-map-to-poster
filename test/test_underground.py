@@ -66,9 +66,9 @@ class Normalisers(unittest.TestCase):
                              "properties": {"NOM_CORPS_MINR": "Mine Sullivan", "ETAT_CORPS_MINR_EN": "Closed mine",
                                             "SUBST_PRINC_EN": "Gold", "AN_DECV": 1911}}],
                "projects": [{"geometry": {"type": "Point", "coordinates": [-77.77, 48.10]},
-                             "properties": {"NOM_MINE_PROJE": "Lamaque", "SIGN_STAT_MINE_PROJE_ANG": "Active mine"}}]}
+                             "properties": {"NOM_MINE_PROJE": "Mine Inconnue", "SIGN_STAT_MINE_PROJE_ANG": "Active mine"}}]}
         sites = ug.sites_from_sigeom(raw, FRAME)
-        self.assertEqual([s["name"] for s in sites], ["Mine Sullivan", "Lamaque"])
+        self.assertEqual([s["name"] for s in sites], ["Mine Sullivan", "Mine Inconnue"])
         self.assertTrue(all(s["depth_m"] is None for s in sites))
         self.assertEqual([s["state"] for s in sites], ["closed", "active"])
 
