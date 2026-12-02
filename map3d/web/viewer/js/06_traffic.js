@@ -6,25 +6,61 @@ if (CFG.traffic && CFG.traffic.edges.length) {
   const tc = CFG.traffic, sim = TrafficSim.createSim(tc, { seed: tc.seed });
   const L = tc.car_len, LANE = Math.min(1.7, L * 0.34);   // cars keep to the right-hand lane
   const SPEC = TrafficSim.TYPES;
-  // Side profiles in units of L (x = length, y = height, front at +x), extruded across the width. Real proportions.
-  const prof = (pts, depth) => {
-    const sh = new THREE.Shape(); pts.forEach(([x, y], i) => i ? sh.lineTo(x * L, y * L) : sh.moveTo(x * L, y * L));
-    const g = new THREE.ExtrudeGeometry(sh, { depth: depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g;
+  // Vehicle models in units of L (x = length, y = height, front at +x), extruded across the width.
+  // Each side silhouette is smooth (rounded bonnet, boot and roof) with a wheel arch over every axle; the bodies are
+  // bevelled, the greenhouse tapers in towards the roof, and the bumpers are a separate dark part.
+  const toShape = pts => { const sh = new THREE.Shape(); pts.forEach(([x, y], i) => i ? sh.lineTo(x * L, y * L) : sh.moveTo(x * L, y * L)); return sh; };
+  const extrude = (shapes, depth, bevel, taper) => {
+    const bs = bevel ? L * 0.012 : 0, d = depth - 2 * bs;     // a small bevel keeps the overall width
+    const g = new THREE.ExtrudeGeometry(shapes.map(toShape), { depth: d, bevelEnabled: bevel, bevelSize: bs, bevelOffset: -bs, bevelThickness: bs, bevelSegments: 1 });
+    g.translate(0, 0, -d / 2);
+    if (taper) {                                              // narrower towards the roof: scale z above the beltline
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const t = Math.min(1, Math.max(0, (p.getY(i) / L - taper.belt) / (taper.roof - taper.belt)));
+        p.setZ(i, p.getZ(i) * (1 - taper.k * t));
+      }
+      g.computeVertexNormals();
+    }
+    return g;
+  };
+  // Outline: the smooth top from rear floor over the roof to front floor, then the underside with a wheel arch per axle
+  const outline = (top, axles, wheel, smooth) => {
+    const yb = top[0][1], R = wheel + 0.03, th = Math.asin(Math.min(1, (yb - wheel) / R));
+    const pts = smooth ? new THREE.SplineCurve(top.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(top.length * 4).map(v => [v.x, v.y]) : top.slice();
+    axles.slice().sort((a, b) => b - a).forEach(a => {
+      for (let i = 0; i <= 8; i++) { const f = th + (Math.PI - 2 * th) * i / 8; pts.push([a + R * Math.cos(f), wheel + R * Math.sin(f)]); }
+    });
+    return pts;
+  };
+  // Dark bumper blocks at both ends of the body
+  const bumperShapes = top => {
+    const yb = top[0][1], xr = top[0][0], xf = top[top.length - 1][0];
+    return [[[xf - .03, yb - .02], [xf + .015, yb - .02], [xf + .015, yb + .07], [xf - .03, yb + .07]],
+            [[xr - .015, yb - .02], [xr + .03, yb - .02], [xr + .03, yb + .07], [xr - .015, yb + .07]]];
   };
   const scaled = (pts, xs, ys) => pts.map(([x, y]) => [x * xs, y * ys]);
-  const HATCH = [[-.5, .09], [.5, .09], [.5, .27], [.42, .31], [.2, .34], [.1, .5], [-.2, .5], [-.38, .36], [-.5, .33]];
-  const HATCH_GLASS = [[.17, .345], [.09, .47], [-.19, .47], [-.34, .355]];
+  const HATCH = [[-.5, .10], [-.5, .25], [-.47, .28], [-.36, .32], [-.29, .34], [-.2, .43], [-.1, .44], [.06, .44], [.14, .42], [.28, .31], [.42, .27], [.48, .24], [.5, .19], [.5, .10]];
+  const HATCH_GLASS = [[.26, .30], [.15, .405], [.06, .425], [-.19, .425], [-.29, .325], [-.28, .30]];
+  const SALOON = [[-.5, .10], [-.5, .22], [-.46, .27], [-.36, .285], [-.28, .335], [-.17, .415], [-.07, .44], [.07, .44], [.14, .415], [.27, .315], [.40, .28], [.47, .26], [.5, .22], [.5, .10]];
+  const SALOON_GLASS = [[.26, .305], [.15, .40], [.07, .425], [-.08, .425], [-.17, .40], [-.28, .32], [-.27, .30]];
+  const PICKUP = [[-.65, .12], [-.65, .44], [-.22, .44], [-.2, .48], [-.17, .555], [.10, .57], [.19, .535], [.23, .44], [.36, .39], [.55, .33], [.63, .30], [.66, .25], [.66, .12]];
+  const PICKUP_GLASS = [[.22, .37], [.12, .545], [-.10, .545], [-.165, .45]];
+  // lorry: sharp-edged cargo box and a cab with a sloped windscreen, no taper
+  const LORRY = [[-1.15, .14], [-1.15, .86], [.44, .86], [.46, .80], [.62, .78], [.80, .70], [.90, .56], [1.02, .47], [1.12, .41], [1.15, .32], [1.15, .14]];
+  const LORRY_GLASS = [[.49, .74], [.62, .745], [.76, .665], [.84, .58], [.49, .58]];
   const MODELS = [
-    { body: scaled(HATCH, 0.82, 0.92), glass: scaled(HATCH_GLASS, 0.82, 0.92), axles: [0.255, -0.255], wheel: 0.08,
-      colors: [0xe9ecef, 0xb8bec6, 0x8a2527, 0x1f3350, 0xc9b99a, 0xf1f1ee, 0x2f4a3a, 0xd9a21b] },                    // small car
-    { body: HATCH, glass: HATCH_GLASS, axles: [0.31, -0.31], wheel: 0.085,
-      colors: [0xe9ecef, 0xb8bec6, 0x6b7178, 0x23262b, 0x1f3350, 0x8a2527, 0x2f4a3a, 0xc9b99a, 0xf1f1ee, 0x3d4650] },  // car
-    { body: [[-.65, .10], [.65, .10], [.65, .27], [.56, .32], [.34, .35], [.27, .37], [.12, .58], [-.12, .58], [-.2, .44], [-.65, .44]],
-      glass: [[.235, .375], [.115, .55], [-.105, .55], [-.175, .445]], axles: [0.42, -0.42], wheel: 0.095,
-      colors: [0x23262b, 0x8a2527, 0xe9ecef, 0x2f4a3a, 0x6b7178, 0x1f3350, 0xb8bec6] },                               // pickup truck
-    { body: [[-1.15, .12], [1.15, .12], [1.15, .36], [1.08, .41], [.94, .44], [.88, .74], [.62, .76], [.58, .54], [.46, .54], [.46, .86], [-1.15, .86]],
-      glass: [[.90, .47], [.865, .70], [.65, .71], [.63, .49]], axles: [0.78, -0.55, -0.9], wheel: 0.1,
-      colors: [0xf1f1ee, 0xe9ecef, 0xb8bec6, 0x1f3350, 0x8a2527, 0x2f4a3a, 0xd9a21b] },                               // lorry
+    { top: scaled(HATCH, 0.82, 0.92), glass: scaled(HATCH_GLASS, 0.82, 0.92), axles: [0.255, -0.255], wheel: 0.08, smooth: true,
+      taper: { belt: 0.276, roof: 0.405, k: 0.14 },
+      colors: [0xe9ecef, 0xb8bec6, 0x8a2527, 0x1f3350, 0xc9b99a, 0xf1f1ee, 0x2f4a3a, 0xd9a21b, 0xd9572b, 0x3f7f8c] },   // small hatch
+    { top: SALOON, glass: SALOON_GLASS, axles: [0.31, -0.31], wheel: 0.082, smooth: true,
+      taper: { belt: 0.30, roof: 0.44, k: 0.14 },
+      colors: [0xe9ecef, 0xb8bec6, 0x6b7178, 0x23262b, 0x1f3350, 0x8a2527, 0x2f4a3a, 0xc9b99a, 0xf1f1ee, 0x3d4650, 0x4b6e8c, 0x7d2e3b] },   // car
+    { top: PICKUP, glass: PICKUP_GLASS, axles: [0.42, -0.42], wheel: 0.095, smooth: true,
+      taper: { belt: 0.44, roof: 0.57, k: 0.10 },
+      colors: [0x23262b, 0x8a2527, 0xe9ecef, 0x2f4a3a, 0x6b7178, 0x1f3350, 0xb8bec6, 0xd35400] },                       // pickup truck
+    { top: LORRY, glass: LORRY_GLASS, axles: [0.78, -0.55, -0.9], wheel: 0.1, smooth: false, taper: null,
+      colors: [0xf1f1ee, 0xe9ecef, 0xb8bec6, 0x1f3350, 0x8a2527, 0x2f4a3a, 0xd9a21b, 0x3d7a4f] },                         // lorry
   ];
   const LIGHT = { g: new THREE.Color(0x2ecc71), a: new THREE.Color(0xffb300), r: new THREE.Color(0xe53935) };
   const count = SPEC.map(() => 0), loc = [];
@@ -33,18 +69,20 @@ if (CFG.traffic && CFG.traffic.edges.length) {
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.05 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x141a22, roughness: 0.15, metalness: 0.3 });
   const wheelMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
-  [bodyMat, glassMat, wheelMat].forEach(cutMaterial);   // cars must not float over a cut-away piece of the city
+  const bumperMat = new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: 0.7, metalness: 0.1 });   // fixed dark trim, not per car
+  [bodyMat, glassMat, wheelMat, bumperMat].forEach(cutMaterial);   // cars must not float over a cut-away piece of the city
   const kinds = MODELS.map((m, t) => {
     const W = L * 0.4 * SPEC[t].w, n = Math.max(1, count[t]);
-    const wheelGeo = new THREE.CylinderGeometry(L * m.wheel, L * m.wheel, W * 1.02, 10).rotateX(Math.PI / 2);
-    const bodies = new THREE.InstancedMesh(prof(m.body, W), bodyMat, n);
-    const glass = new THREE.InstancedMesh(prof(m.glass, W * 1.03), glassMat, n);
+    const wheelGeo = new THREE.CylinderGeometry(L * m.wheel, L * m.wheel, W * 1.02, 8).rotateX(Math.PI / 2);
+    const bodies = new THREE.InstancedMesh(extrude([outline(m.top, m.axles, m.wheel, m.smooth)], W, true, m.taper), bodyMat, n);
+    const glass = new THREE.InstancedMesh(extrude([m.glass], W * 1.03, false, m.taper), glassMat, n);
+    const bumpers = new THREE.InstancedMesh(extrude(bumperShapes(m.top), W * 1.03, false, null), bumperMat, n);
     const wheels = new THREE.InstancedMesh(wheelGeo, wheelMat, n * m.axles.length);
-    bodies.count = glass.count = count[t]; wheels.count = count[t] * m.axles.length;
-    bodies.castShadow = glass.castShadow = true;
-    bodies.frustumCulled = glass.frustumCulled = wheels.frustumCulled = false;
-    parts.push(bodies, glass, wheels);
-    return { m, W, bodies, glass, wheels, half: SPEC[t].len * L / 2 };
+    bodies.count = glass.count = bumpers.count = count[t]; wheels.count = count[t] * m.axles.length;
+    bodies.castShadow = glass.castShadow = bumpers.castShadow = true;
+    bodies.frustumCulled = glass.frustumCulled = bumpers.frustumCulled = wheels.frustumCulled = false;
+    parts.push(bodies, glass, bumpers, wheels);
+    return { m, W, bodies, glass, bumpers, wheels, half: SPEC[t].len * L / 2 };
   });
   sim.cars.forEach((c, i) => {
     const k = kinds[c.type], pal = k.m.colors;
@@ -109,7 +147,7 @@ if (CFG.traffic && CFG.traffic.edges.length) {
       const far = Math.hypot(v.x - camX, v.z - camZ) > carCut;
       const sc = far ? noCarScale : carScale;
       m4.compose(p.set(v.x, v.y + 0.03, v.z), q, sc);
-      kind.bodies.setMatrixAt(loc[i], m4); kind.glass.setMatrixAt(loc[i], m4);
+      kind.bodies.setMatrixAt(loc[i], m4); kind.glass.setMatrixAt(loc[i], m4); kind.bumpers.setMatrixAt(loc[i], m4);
       const axles = kind.m.axles;
       for (let w = 0; w < axles.length; w++) {                   // one cylinder across each axle
         off.set(axles[w] * L, L * kind.m.wheel, 0).applyQuaternion(q);
@@ -124,7 +162,7 @@ if (CFG.traffic && CFG.traffic.edges.length) {
         P[o + 9] = v.x - fx - sx; P[o + 10] = hy; P[o + 11] = v.z - fz - sz;
       }
     });
-    kinds.forEach(k => { k.bodies.instanceMatrix.needsUpdate = k.glass.instanceMatrix.needsUpdate = k.wheels.instanceMatrix.needsUpdate = true; });
+    kinds.forEach(k => { k.bodies.instanceMatrix.needsUpdate = k.glass.instanceMatrix.needsUpdate = k.bumpers.instanceMatrix.needsUpdate = k.wheels.instanceMatrix.needsUpdate = true; });
     if (real) carLightGeo.attributes.position.needsUpdate = true;
     carLightGeo.setDrawRange(0, real ? tc.cars * 4 : 0);
     let changed = false;

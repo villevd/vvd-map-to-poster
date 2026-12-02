@@ -865,6 +865,7 @@ body.game-on > canvas { filter: contrast(1.1) saturate(1.22) brightness(1.02); c
         }
       }
     }
+    if (GX.footBlock) GX.footBlock(S);   // 19_car_collision.js: keep out of the parked cars from the aerial pictures
     const g = surf(S.pos.x, S.pos.z);
     if (g === null) { S.loading = true; S.vel.y = 0; }
     else {
@@ -1175,7 +1176,7 @@ body.game-on > canvas { filter: contrast(1.1) saturate(1.22) brightness(1.02); c
   GX.api = {
     S, K, cars, remotes, HF, surf, inBounds, tileReady, tileAt, hud: () => hud, group: () => gameGroup, spawnCar, removeCar, makeHuman, animHuman, makeCar, makeKart, makePlane, makeCanopy,
     CAR_TYPES, CAR_COLORS, carPts, updateCar, placeCar, carCollisions, enterCar, exitCar, toast, SFX, shake, hurt, mat, box, clamp, lerp, damp, wrapA, TAU, rnd, V3,
-    roads: () => ROADS, nearbyRoads, RB, highEnd, emitSkid, A, noiseHit, toneHit, nameSprite, makeNoise,
+    roads: () => ROADS, nearbyRoads, RB, highEnd, emitSkid, A, noiseHit, toneHit, nameSprite, makeNoise, human: () => human,
   };
   window.__game = { GX, S, toggle: GAME.toggle, surf, hfStep, hfManage, cars, HF, remotes, planeS, K, info: () => ({ H, T, z: CFG.zrange, tiles: tileList.length, shown: tileList.filter(t => t.shown >= 0).length, cam: camera.position.toArray(), far: camera.far }) };   // handy for debugging in the console
 })();

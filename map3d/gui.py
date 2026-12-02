@@ -17,6 +17,7 @@ always behave the same.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import mmap
 import os
@@ -54,6 +55,7 @@ OUTPUT_CHOICES = ("db", "html", "poster", "glb", "stl")
 STAMP_RE = re.compile(r"_3d_(?P<stamp>\d{8}_\d{6})$")
 SAVED_RE = re.compile(r"Saved\s+(?P<path>.+?)\s+\([\d.]+ MB\)")
 NUMBER_RE = re.compile(r"^-?\d{1,3}(\.\d+)?$")
+WINDOWS_RE = re.compile(r"(\d+)/(\d+) windows, (\d+) cars")     # progress line printed by map3d.detect_cars
 
 
 # --------------------------------------------------------------------------
@@ -236,6 +238,74 @@ def start_job(params: dict) -> Job:
     return job
 
 
+def cars_file(name: str) -> Path | None:
+    """``<map>.cars.json`` next to a baked map (named by its bare file name), if it exists."""
+    f = safe_file(name)
+    if f is None or f.suffix.lower() != ".db":
+        return None
+    p = f.with_suffix(".cars.json")
+    return p if p.is_file() else None
+
+
+class CarsJob:
+    """Finds the cars in one baked map's aerial pictures (map3d.detect_cars) in a background thread."""
+
+    def __init__(self, db: Path):
+        self.db = db
+        self.map = db.name
+        self.state = "running"                  # running | done | error
+        self.lines: list[str] = []
+        self.done = self.total = self.count = 0  # progress: detector windows finished / all, cars so far
+        self.started = time.time()
+
+    def log(self, line) -> None:
+        line = str(line).rstrip()
+        if line:
+            self.lines.append(line)
+        m = WINDOWS_RE.search(line)
+        if m:
+            self.done, self.total, self.count = int(m.group(1)), int(m.group(2)), int(m.group(3))
+
+    def run(self) -> None:
+        from . import detect_cars
+        final, tmp = self.db.with_suffix(".cars.json"), self.db.with_suffix(".cars.tmp.json")
+        try:
+            n = detect_cars.detect(self.db, tmp, log=self.log)
+            os.replace(tmp, final)              # the viewer never sees a half-written file
+            self.count = n
+            self.lines.append(f"Saved {n} cars for {self.map}. Reload the model to see them.")
+            self.state = "done"
+        except SystemExit as e:                 # detect() stops with a message for things the user can fix
+            self.lines.append(str(e.code or "Detection stopped."))
+            self.state = "error"
+        except Exception as e:
+            traceback.print_exc()
+            self.lines.append(f"Detection failed: {e}")
+            self.state = "error"
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+CARS_JOB: CarsJob | None = None                 # the latest detection run (one at a time)
+CARS_LOCK = threading.Lock()
+
+
+def start_cars(name: str) -> CarsJob:
+    global CARS_JOB
+    f = safe_file(name)
+    if f is None or f.suffix.lower() != ".db":
+        raise BadRequest("Not a baked map.")
+    if importlib.util.find_spec("ultralytics") is None:
+        raise BadRequest("Car detection needs the ultralytics package: run 'pip install ultralytics' in the project's "
+                         ".venv, then press Detect cars again.")
+    with CARS_LOCK:
+        if CARS_JOB is not None and CARS_JOB.state == "running":
+            raise RuntimeError("Cars are already being detected.")
+        CARS_JOB = CarsJob(f)
+        threading.Thread(target=CARS_JOB.run, daemon=True).start()
+        return CARS_JOB
+
+
 def split_model_name(stem: str, theme_ids: list[str]) -> tuple[str, str, str] | None:
     """``{city}_{theme}_3d_{stamp}`` -> (city, theme, stamp). Theme ids contain underscores, so match known ids."""
     m = STAMP_RE.search(stem)
@@ -348,6 +418,18 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/current":
             job = current_job()
             return self._json({"id": job.id if job else None})
+        if url.path == "/api/cars":            # the cars of one map (404 with an empty list when it has none)
+            cars = cars_file(q.get("map", [""])[0])
+            if cars is None:
+                return self._send(404, b'{"cars": []}', "application/json", {"Cache-Control": "no-store"})
+            return self._send(200, cars.read_bytes(), "application/json", {"Cache-Control": "no-store"})
+        if url.path == "/api/detect-cars":     # progress of the latest car detection
+            job = CARS_JOB
+            if job is None:
+                return self._json({"state": "idle", "map": "", "lines": [], "next": 0, "done": 0, "total": 0, "count": 0})
+            since = int(q.get("since", ["0"])[0] or 0)
+            return self._json({"state": job.state, "map": job.map, "lines": job.lines[since:], "next": len(job.lines),
+                               "done": job.done, "total": job.total, "count": job.count})
         if url.path == "/api/chunk":
             return self._chunk(q)
         if url.path == "/api/posters-stamp":
@@ -456,6 +538,14 @@ class Handler(BaseHTTPRequestHandler):
             except RuntimeError as e:
                 return self._error(409, str(e))
             return self._json({"id": job.id})
+        if path == "/api/detect-cars":
+            try:
+                job = start_cars(str(params.get("map", "")))
+            except BadRequest as e:
+                return self._error(400, str(e))
+            except RuntimeError as e:
+                return self._error(409, str(e))
+            return self._json({"map": job.map})
         if path == "/api/cancel":
             job = current_job()
             if job:
