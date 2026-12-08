@@ -2,12 +2,14 @@
 
 import argparse
 import json
+import logging
 import os
 import sys
+import traceback
 from font_management import load_fonts
 from lat_lon_parser import parse
 from .build3d import build_scene_3d, create_poster_3d
-from .osm import get_coordinates
+from .osm import LocationError, MapDataError, get_coordinates
 from .render2d import create_poster
 from .settings import (
     DEFAULT_DISTANCE_2D,
@@ -333,10 +335,20 @@ Examples:
         action="store_false",
         help="With --3d: skip the geology, mines, drill holes and mining claims shown in the underground cutaway",
     )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Show the original error details when a location or its map data cannot be fetched",
+    )
     parser.set_defaults(railways=True, buildings=True, labels=True, gradient=True, trees=True, terrain=True,
                         overture=True, traffic=True, underground=True)
 
     args = parser.parse_args()
+
+    # A redirected Windows console may not encode the symbols: never let that hide an error message
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    logging.getLogger("poster").setLevel(logging.DEBUG if args.debug else logging.ERROR)
 
     # If no arguments provided, show examples
     if len(sys.argv) == 1:
@@ -518,9 +530,12 @@ Examples:
         print("✓ 3D model generation complete!" if args.three_d else "✓ Poster generation complete!")
         print("=" * 50)
 
+    except (LocationError, MapDataError) as e:
+        print(f"\n❌ {e}")
+        if args.debug:
+            traceback.print_exc()
+        sys.exit(1)
     except Exception as e:
         print(f"\n✗ Error: {e}")
-        import traceback
-
         traceback.print_exc()
         sys.exit(1)

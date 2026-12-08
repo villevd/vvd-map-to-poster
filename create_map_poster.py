@@ -33,6 +33,8 @@ from poster.cli import (
     print_examples,
 )
 from poster.osm import (
+    LocationError,
+    MapDataError,
     _features_cache_key,
     _fetch_with_retries,
     _graph_cache_key,

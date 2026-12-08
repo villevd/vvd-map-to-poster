@@ -8,7 +8,7 @@ from font_management import load_fonts
 from matplotlib.font_manager import FontProperties
 from shapely.geometry import Point
 from tqdm import tqdm
-from .osm import fetch_features, fetch_graph
+from .osm import MapDataError, fetch_features, fetch_graph
 from .themes import THEME
 
 
@@ -334,7 +334,7 @@ def create_poster(
         _name_label: Optional override for city name (unused, reserved for future use)
 
     Raises:
-        RuntimeError: If street network data cannot be retrieved
+        MapDataError: If street network data cannot be retrieved
     """
     # Handle display names for i18n support
     # Priority: display_city/display_country > name_label/country_label > city/country
@@ -356,7 +356,10 @@ def create_poster(
         compensated_dist = dist * (max(height, width) / min(height, width)) / 4  # To compensate for viewport crop
         g = fetch_graph(point, compensated_dist)
         if g is None:
-            raise RuntimeError("Failed to retrieve street network data.")
+            raise MapDataError(
+                f"Could not download the street network for '{city}, {country}'. Please check your internet "
+                "connection and the location, then try again (a larger --distance can help in remote areas)."
+            )
         pbar.update(1)
 
         # 2. Fetch Water Features

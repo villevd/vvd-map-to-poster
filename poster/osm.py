@@ -1,6 +1,7 @@
 """OpenStreetMap downloads (streets, features, coordinates) with the Overpass fallback."""
 
 import asyncio
+import logging
 import osmnx as ox
 import requests
 import time
@@ -10,6 +11,16 @@ from networkx import MultiDiGraph
 from typing import cast
 from .cache import CacheError, cache_get, cache_set
 from .settings import OVERPASS_MIRRORS
+
+logger = logging.getLogger(__name__)
+
+
+class LocationError(ValueError):
+    """The place could not be geocoded. The message is written for the user; the cause holds the details."""
+
+
+class MapDataError(RuntimeError):
+    """No usable map data could be downloaded. The message is written for the user."""
 
 
 def get_coordinates(city, country):
@@ -32,7 +43,10 @@ def get_coordinates(city, country):
     try:
         location = geolocator.geocode(f"{city}, {country}")
     except Exception as e:
-        raise ValueError(f"Geocoding failed for {city}, {country}: {e}") from e
+        raise LocationError(
+            f"Could not locate '{city}, {country}': the geocoding service did not answer. "
+            "Please check your internet connection and try again, or pass --latitude and --longitude."
+        ) from e
 
     # If geocode returned a coroutine in some environments, run it to get the result.
     if asyncio.iscoroutine(location):
@@ -63,7 +77,9 @@ def get_coordinates(city, country):
             print(e)
         return (location.latitude, location.longitude)
 
-    raise ValueError(f"Could not find coordinates for {city}, {country}")
+    raise LocationError(
+        f"Could not locate '{city}, {country}'. Please check the spelling or try a more specific query."
+    )
 
 
 def _graph_cache_key(point, dist) -> str:
@@ -110,7 +126,8 @@ def fetch_graph(point, dist) -> MultiDiGraph | None:
             print(e)
         return g
     except Exception as e:
-        print(f"OSMnx error while fetching graph: {e}")
+        print("⚠ Could not download the street network from OpenStreetMap")
+        logger.warning("OSMnx error while fetching graph: %s", e)
         return None
 
 
@@ -146,7 +163,8 @@ def fetch_features(point, dist, tags, name) -> GeoDataFrame | None:
             print(e)
         return data
     except Exception as e:
-        print(f"OSMnx error while fetching features: {e}")
+        print(f"⚠ No {name} data received from OpenStreetMap")
+        logger.warning("OSMnx error while fetching %s: %s", name, e)
         return None
 
 

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - Community Contributions
 
 ### Added
+- **Clear location errors** - a place that cannot be found, or map data that cannot be downloaded, now gives a short
+  message saying what to try next instead of a traceback. Add `--debug` to see the original error.
 - **Self-installing launchers** - `launch.bat`, `launch_gui.bat` and `start_server.bat` create `.venv` and install
   `requirements.txt` when needed (`ensure_env.ps1`).
 - **Real imagery in the 3D viewer** - two toggles: *Satellite ground (map overlay)* drapes Esri World Imagery under the

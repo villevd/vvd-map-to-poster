@@ -7,7 +7,14 @@ import matplotlib.pyplot as plt
 import os
 from pathlib import Path
 from .cache import CacheError, _cache_digest, _cache_try_get, _cache_try_set, cache_get
-from .osm import _features_cache_key, _fetch_with_retries, _graph_cache_key, fetch_features, fetch_graph
+from .osm import (
+    MapDataError,
+    _features_cache_key,
+    _fetch_with_retries,
+    _graph_cache_key,
+    fetch_features,
+    fetch_graph,
+)
 from .render2d import add_poster_labels
 from .settings import CACHE_DIR_PATH, FILE_ENCODING, THEMES_DIR
 from .themes import THEME, get_available_themes
@@ -176,7 +183,7 @@ def _build_scene_3d_impl(
     elif not state_cached and (len(data.buildings) or len(data.roads)):
         _cache_try_set(data_key, data)       # only a complete download is worth keeping
     if not len(data.buildings) and not len(data.roads):
-        raise RuntimeError(
+        raise MapDataError(
             "No map data could be retrieved (OpenStreetMap is unreachable and Overture Maps is unavailable). "
             "Try again later, or install pyarrow to enable Overture Maps."
         )

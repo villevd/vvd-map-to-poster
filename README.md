@@ -82,6 +82,7 @@ python create_map_poster.py --city <city> --country <country> [options]
 | **OPTIONAL:** `--width` | `-W` | Image width in inches | 12 (max: 20) |
 | **OPTIONAL:** `--height` | `-H` | Image height in inches | 16 (max: 20) |
 | **OPTIONAL:** `--output-name` | `-o` | File name to save as in `posters/` (see below) | city, theme and date |
+| **OPTIONAL:** `--debug` | | Show the original error details when a location or its map data cannot be fetched | off |
 
 `--output-name` takes a file name, not a path. The extension is added (`-o my_poster` and `-o my_poster.png` both save
 `posters/my_poster.png`), `--all-themes` appends `_<theme>` to it, and existing files are never overwritten. With `--3d`
