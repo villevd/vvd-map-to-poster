@@ -646,7 +646,7 @@ body.game-on > canvas { filter: contrast(1.1) saturate(1.22) brightness(1.02); c
 #gta .net { position: absolute; left: 22px; top: 16px; font: 13px Arial, sans-serif; text-shadow: 0 1px 4px #000; }
 #gta .toast { position: absolute; left: 50%; top: 11%; transform: translateX(-50%); font-size: 34px; letter-spacing: 2px; text-shadow: 0 3px 12px #000; opacity: 0; transition: opacity .4s; white-space: nowrap; }
 #gta .wasted { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; font-size: 150px; color: #c8201a; letter-spacing: 6px; text-shadow: 0 6px 20px #000; opacity: 0; transition: opacity 1.2s; }
-#gta .road { position: absolute; left: 50%; top: 4%; transform: translateX(-50%) translateY(-8px); font-size: 30px; letter-spacing: 4px; text-transform: uppercase; text-shadow: 0 2px 10px #000, 0 0 3px #000; opacity: 0; transition: opacity .5s, transform .5s; white-space: nowrap; }
+#gta .road { position: absolute; left: 50%; top: 4%; transform: translateX(-50%) translateY(-8px); font-size: 30px; letter-spacing: 4px; text-shadow: 0 2px 10px #000, 0 0 3px #000; opacity: 0; transition: opacity .5s, transform .5s; white-space: nowrap; }
 #gta .count { position: absolute; left: 50%; top: 38%; transform: translateX(-50%); font-size: 120px; text-shadow: 0 6px 20px #000; opacity: 0; }
 `;
     document.head.appendChild(st);
