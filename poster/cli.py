@@ -17,6 +17,7 @@ from .settings import (
     THEMES_DIR,
     THREE_D_OUTPUTS,
 )
+from .sizing import DEFAULT_DPI, RATIO_PRESETS, resolve_size
 from .themes import (
     custom_output_stem,
     generate_output_filename,
@@ -73,6 +74,9 @@ Options:
   --theme, -t       Theme name (default: terracotta)
   --all-themes      Generate posters for all themes
   --distance, -d    Map radius in meters (default: 18000)
+  --ratio           Aspect ratio: 16:9, 4:3, 3:2, 21:9, a4, letter, square or custom W:H
+  --dpi             Resolution in dots per inch (default: 300)
+  --size            Exact size in pixels, e.g. 3840x2160 (overrides --ratio)
   --list-themes     List all available themes
   --output-name, -o File name to save as in 'posters/' (default: city, theme and date)
 
@@ -173,15 +177,32 @@ Examples:
         "--width",
         "-W",
         type=float,
-        default=12,
+        default=None,
         help="Image width in inches (default: 12, max: 20 )",
     )
     parser.add_argument(
         "--height",
         "-H",
         type=float,
-        default=16,
+        default=None,
         help="Image height in inches (default: 16, max: 20)",
+    )
+    parser.add_argument(
+        "--ratio",
+        type=str,
+        help=f"Aspect ratio instead of --width/--height: {', '.join(RATIO_PRESETS)}, or a custom W:H. a4 and letter "
+             "are the real paper sizes (portrait); the others are 19.2 inches on the long edge",
+    )
+    parser.add_argument(
+        "--dpi",
+        type=int,
+        help=f"Resolution in dots per inch (default: {DEFAULT_DPI}); --ratio 16:9 --dpi 300 gives 5760x3240 pixels",
+    )
+    parser.add_argument(
+        "--size",
+        type=str,
+        metavar="WxH",
+        help="Exact image size in pixels, e.g. 3840x2160. Overrides --ratio, --width and --height",
     )
     parser.add_argument(
         "--list-themes", action="store_true", help="List all available themes"
@@ -355,16 +376,21 @@ Examples:
         sys.exit(1)
 
     # Enforce maximum dimensions
-    if args.width > 20:
+    if args.width is not None and args.width > 20:
         print(
             f"⚠ Width {args.width} exceeds the maximum allowed limit of 20. It's enforced as max limit 20."
         )
         args.width = 20.0
-    if args.height > 20:
+    if args.height is not None and args.height > 20:
         print(
             f"⚠ Height {args.height} exceeds the maximum allowed limit of 20. It's enforced as max limit 20."
         )
         args.height = 20.0
+    try:
+        poster_size = resolve_size(args.width, args.height, args.ratio, args.dpi, args.size)
+    except ValueError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
 
     outputs_3d = [o.strip().lower() for o in args.outputs.split(",") if o.strip()]
     if args.three_d:
@@ -433,6 +459,10 @@ Examples:
     print("City Map Poster Generator")
     print("=" * 50)
 
+    if poster_size.pixels and (not args.three_d or "poster" in outputs_3d):
+        print(f"✓ Output size: {poster_size.pixels[0]} x {poster_size.pixels[1]} px "
+              f"({poster_size.width:.2f} x {poster_size.height:.2f} in at {poster_size.dpi:g} DPI)")
+
     # Load custom fonts if specified
     custom_fonts = None
     if args.font_family:
@@ -480,8 +510,8 @@ Examples:
                     args.country,
                     output_file,
                     args.format,
-                    args.width,
-                    args.height,
+                    poster_size.width,
+                    poster_size.height,
                     outputs=outputs_3d,
                     azimuth=args.azimuth,
                     elevation=args.elevation,
@@ -492,6 +522,7 @@ Examples:
                     include_labels=args.labels,
                     print_size=args.print_size,
                     theme_name=theme_name,
+                    dpi=poster_size.dpi,
                 )
                 continue
             output_file = generate_output_filename(args.city, theme_name, args.format, custom_names.get(theme_name))
@@ -502,8 +533,8 @@ Examples:
                 args.distance,
                 output_file,
                 args.format,
-                args.width,
-                args.height,
+                poster_size.width,
+                poster_size.height,
                 country_label=args.country_label,
                 display_city=args.display_city,
                 display_country=args.display_country,
@@ -512,6 +543,7 @@ Examples:
                 include_buildings=args.buildings,
                 include_labels=args.labels,
                 include_gradient=args.gradient,
+                dpi=poster_size.dpi,
             )
 
         print("\n" + "=" * 50)

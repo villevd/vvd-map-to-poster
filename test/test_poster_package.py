@@ -39,6 +39,60 @@ class PosterPackageTests(unittest.TestCase):
         default = Path(generate_output_filename("New York", "noir", "png")).name
         self.assertRegex(default, r"^new_york_noir_\d{8}_\d{6}\.png$")
 
+    def test_ratio_and_dpi_give_pixel_dimensions(self):
+        from poster.sizing import resolve_size
+        for ratio, dpi, pixels in (
+            ("16:9", 300, (5760, 3240)), ("4:3", 300, (5760, 4320)), ("3:2", 300, (5760, 3840)),
+            ("21:9", 300, (5760, 2469)), ("A4", None, (2480, 3508)), ("letter", 300, (2550, 3300)),
+            ("square", 100, (1920, 1920)), ("9:16", 100, (1080, 1920)), ("2.5:1", 100, (1920, 768)),
+        ):
+            self.assertEqual(resolve_size(ratio=ratio, dpi=dpi).pixels, pixels, ratio)
+        self.assertEqual(resolve_size(width=6, height=4, dpi=150).pixels, (900, 600))
+
+    def test_size_overrides_the_other_dimensions(self):
+        from poster.sizing import MAX_INCHES, resolve_size
+        self.assertEqual(resolve_size(5, 5, "a4", 150, "3840x2160").pixels, (3840, 2160))
+        large = resolve_size(size="12000x6000")
+        self.assertEqual((large.pixels, large.dpi), ((12000, 6000), 12000 / MAX_INCHES))
+
+    def test_without_size_options_the_default_poster_is_unchanged(self):
+        from poster.sizing import resolve_size
+        self.assertEqual(resolve_size(), (12, 16, None, None))
+        self.assertEqual(resolve_size(width=8), (8, 16, None, None))
+
+    def test_invalid_size_options_are_rejected(self):
+        from poster.sizing import resolve_size
+        for options in ({"ratio": "wide"}, {"ratio": "16:0"}, {"ratio": "-1:2"}, {"ratio": ""}, {"size": "100"},
+                        {"size": "0x100"}, {"size": "70000x10"}, {"dpi": 0}, {"ratio": "16:9", "dpi": 9999},
+                        {"ratio": "16:9", "width": 10}):
+            with self.assertRaises(ValueError, msg=options):
+                resolve_size(**options)
+
+    def test_saved_poster_has_the_exact_pixel_size(self):
+        import tempfile
+        from unittest import mock
+
+        import matplotlib.pyplot as plt
+        import networkx as nx
+        from poster import cli, render2d
+
+        graph = nx.MultiDiGraph(crs="epsg:4326")
+        for i, (x, y) in enumerate(((-77.9, 48.0), (-77.7, 48.0), (-77.7, 48.2), (-77.9, 48.2))):
+            graph.add_node(i, x=x, y=y)
+        for i in range(4):
+            graph.add_edge(i, (i + 1) % 4, highway="primary", length=1000)
+        with tempfile.TemporaryDirectory() as tmp:
+            for flags, pixels in ((["--ratio", "a4", "--dpi", "70"], (579, 819)), (["--size", "641x359"], (641, 359))):
+                out = os.path.join(tmp, "poster.png")
+                argv = ["x", "-c", "Test", "-C", "Test", "-lat", "48.1", "-long=-77.8", "-d", "8000", *flags]
+                with mock.patch.object(sys, "argv", argv), \
+                        mock.patch.object(render2d, "fetch_graph", return_value=graph), \
+                        mock.patch.object(render2d, "fetch_features", return_value=None), \
+                        mock.patch.object(cli, "generate_output_filename", return_value=out):
+                    cli.main()
+                height, width = plt.imread(out).shape[:2]
+                self.assertEqual((width, height), pixels)
+
 
 if __name__ == "__main__":
     unittest.main()

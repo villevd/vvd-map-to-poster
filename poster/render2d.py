@@ -314,6 +314,7 @@ def create_poster(
     include_buildings=True,
     include_labels=True,
     include_gradient=True,
+    dpi=None,
 ):
     """
     Generate a complete map poster with roads, water, parks, and typography.
@@ -332,6 +333,8 @@ def create_poster(
         height: Poster height in inches (default: 16)
         country_label: Optional override for country text on poster
         _name_label: Optional override for city name (unused, reserved for future use)
+        dpi: Save exactly width x height at this resolution. By default the image is trimmed to its
+            content with a small margin, at 300 DPI
 
     Raises:
         RuntimeError: If street network data cannot be retrieved
@@ -498,15 +501,14 @@ def create_poster(
     print(f"Saving to {output_file}...")
 
     fmt = output_format.lower()
-    save_kwargs = dict(
-        facecolor=THEME["bg"],
-        bbox_inches="tight",
-        pad_inches=0.05,
-    )
-
-    # DPI matters mainly for raster formats
-    if fmt == "png":
-        save_kwargs["dpi"] = 300
+    save_kwargs = dict(facecolor=THEME["bg"])
+    if dpi:
+        save_kwargs["dpi"] = dpi
+    else:
+        save_kwargs.update(bbox_inches="tight", pad_inches=0.05)
+        # DPI matters mainly for raster formats
+        if fmt == "png":
+            save_kwargs["dpi"] = 300
 
     plt.savefig(output_file, format=fmt, **save_kwargs)
 

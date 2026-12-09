@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - Community Contributions
 
 ### Added
+- **Aspect-ratio presets** - `--ratio` takes 16:9, 4:3, 3:2, 21:9, a4, letter, square or a custom W:H, `--dpi` sets the
+  resolution (16:9 at 300 DPI is 5760 x 3240) and `--size 3840x2160` sets exact pixels. The computed size is printed.
 - **Self-installing launchers** - `launch.bat`, `launch_gui.bat` and `start_server.bat` create `.venv` and install
   `requirements.txt` when needed (`ensure_env.ps1`).
 - **Real imagery in the 3D viewer** - two toggles: *Satellite ground (map overlay)* drapes Esri World Imagery under the

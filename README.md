@@ -81,6 +81,9 @@ python create_map_poster.py --city <city> --country <country> [options]
 | **OPTIONAL:** `--all-themes` | | Generate posters for all available themes | |
 | **OPTIONAL:** `--width` | `-W` | Image width in inches | 12 (max: 20) |
 | **OPTIONAL:** `--height` | `-H` | Image height in inches | 16 (max: 20) |
+| **OPTIONAL:** `--ratio` |  | Aspect ratio: `16:9`, `4:3`, `3:2`, `21:9`, `a4`, `letter`, `square` or a custom `W:H` |  |
+| **OPTIONAL:** `--dpi` |  | Resolution in dots per inch | 300 |
+| **OPTIONAL:** `--size` |  | Exact size in pixels, such as `3840x2160` (overrides `--ratio`, `-W` and `-H`) |  |
 | **OPTIONAL:** `--output-name` | `-o` | File name to save as in `posters/` (see below) | city, theme and date |
 
 `--output-name` takes a file name, not a path. The extension is added (`-o my_poster` and `-o my_poster.png` both save
@@ -111,6 +114,17 @@ python create_map_poster.py -c "Dubai" -C "UAE" -dc "دبي" -dC "الإمارا
 ```
 
 **Note**: Fonts are automatically downloaded from Google Fonts and cached locally in `fonts/cache/`.
+
+### Aspect Ratios and Exact Sizes
+```sh
+python create_map_poster.py -c "Paris" -C "France" --ratio 16:9 --dpi 300   # 5760 x 3240 px
+python create_map_poster.py -c "Paris" -C "France" --ratio a4               # 2480 x 3508 px
+python create_map_poster.py -c "Paris" -C "France" --ratio 9:16 --dpi 100   # 1080 x 1920 px
+python create_map_poster.py -c "Paris" -C "France" --size 3840x2160         # exactly 3840 x 2160 px
+```
+`a4` and `letter` are the real paper sizes, in portrait. Every other ratio is 19.2 inches on its long edge. The computed
+size is printed before the map data is downloaded. `--ratio` cannot be combined with `-W` or `-H`. A `--size` longer than
+20 inches at the chosen DPI keeps its pixels and raises the DPI.
 
 ### Resolution Guide (300 DPI)
 

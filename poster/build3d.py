@@ -255,6 +255,7 @@ def create_poster_3d(
     include_labels=True,
     print_size=200.0,
     theme_name="",
+    dpi=None,
 ):
     """
     Render a 3D scene with the current theme and write the requested outputs.
@@ -267,6 +268,7 @@ def create_poster_3d(
                  'glb' (colored 3D model) and 'stl' (print-ready geometry)
         azimuth / elevation / zoom: Camera for the poster image and the viewer's starting view
         print_size: Width of the STL model in millimetres
+        dpi: Resolution of the poster image (default: 300 for png)
     """
     from map3d.export import export_glb, export_stl
     from map3d.render import Camera, render_scene
@@ -285,8 +287,8 @@ def create_poster_3d(
         add_poster_labels(ax, display_city, display_country, fonts, width, height, include_labels)
         fmt = output_format.lower()
         save_kwargs = dict(facecolor=THEME["bg"])
-        if fmt == "png":
-            save_kwargs["dpi"] = 300
+        if dpi or fmt == "png":
+            save_kwargs["dpi"] = dpi or 300
         plt.savefig(output_file, format=fmt, **save_kwargs)
         plt.close(fig)
         written.append(output_file)
