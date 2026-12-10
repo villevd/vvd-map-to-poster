@@ -4,7 +4,8 @@
   const $ = (s) => document.querySelector(s);
   const fmt = (t, o = {}) => t.replace(/\{(\w+)\}/g, (_, k) => o[k]);
   const TOKEN = $('meta[name=token]').content;
-  const FIELDS = ['city', 'country', 'lat', 'lon', 'theme', 'km', 'labels'];
+  const FIELDS = ['city', 'country', 'lat', 'lon', 'theme', 'km', 'labels', 'dx', 'dy'];
+  const NUMERIC = ['km', 'dx', 'dy'];
   const DEBOUNCE_MS = 350;
 
   let state;                 // screens, themes, defaults from the server
@@ -48,7 +49,7 @@
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1));
     const out = {};
-    for (const f of FIELDS) if (p.has(f)) out[f] = f === 'km' ? Number(p.get(f)) : f === 'labels' ? p.get(f) === '1' : p.get(f);
+    for (const f of FIELDS) if (p.has(f)) out[f] = NUMERIC.includes(f) ? Number(p.get(f)) : f === 'labels' ? p.get(f) === '1' : p.get(f);
     return out;
   }
   function writeHash() {
@@ -57,23 +58,41 @@
     history.replaceState(null, '', '#' + p);
   }
 
+  // ---------- map geometry (mirrors wallpaper/layout.py) ----------
+  function viewHalf(km) {
+    const { w, h } = state.desktop;
+    const long = km * 1000 * Math.max(w, h) / Math.min(w, h) / 4;
+    return w >= h ? [long, long * h / w] : [long * w / h, long];
+  }
+  const metresPerPx = (km) => 2 * viewHalf(km)[0] / state.desktop.w;
+  function clampPan(dx, dy, km) {
+    const [hx, hy] = viewHalf(km);
+    const lx = Math.max(0, state.reach - hx), ly = Math.max(0, state.reach - hy);
+    return [Math.round(Math.min(lx, Math.max(-lx, dx))), Math.round(Math.min(ly, Math.max(-ly, dy)))];
+  }
+  let deskScale = 1;     // screen pixels per desktop pixel
+
   // ---------- drawing ----------
   function draw() {
     const { w: vw, h: vh } = state.desktop;
     const stage = $('#stage').getBoundingClientRect();
     const k = Math.min((stage.width - 56) / vw, (stage.height - 78) / vh);
+    deskScale = k;
     const desk = $('#desk');
     desk.style.width = vw * k + 'px';
     desk.style.height = vh * k + 'px';
-    // Instant zoom: the map on screen was made for shown.km, so scale it by shown.km / cfg.km around the centre.
+    // Instant zoom and pan: the map on screen was made for shown (km, offset); place it as it will look now.
     const s = shown ? shown.km / cfg.km : 1;
+    const mpp = metresPerPx(cfg.km);
+    const tlx = vw / 2 + (shown ? (shown.dx - cfg.dx) / mpp : 0) - s * vw / 2;
+    const tly = vh / 2 - (shown ? (shown.dy - cfg.dy) / mpp : 0) - s * vh / 2;
     const bg = themeOf(cfg.theme).bg;
     const img = shown ? `url(/img/${shown.key}.jpg)` : 'none';
     const place = (el, x, y, w, h) => {
       el.style.backgroundColor = bg;
       el.style.backgroundImage = img;
       el.style.backgroundSize = `${s * vw * k}px ${s * vh * k}px`;
-      el.style.backgroundPosition = `${(vw * (1 - s) / 2 - x) * k}px ${(vh * (1 - s) / 2 - y) * k}px`;
+      el.style.backgroundPosition = `${(tlx - x) * k}px ${(tly - y) * k}px`;
     };
     place($('#wash'), 0, 0, vw, vh);
     const holder = $('#screens');
@@ -141,6 +160,7 @@
   // ---------- rendering ----------
   function set(change) {
     Object.assign(cfg, change);
+    [cfg.dx, cfg.dy] = clampPan(cfg.dx, cfg.dy, cfg.km);
     syncControls();
     writeHash();
     draw();
@@ -150,7 +170,7 @@
   }
 
   async function requestRender() {
-    const mine = { sig: sig(cfg), km: cfg.km };
+    const mine = { sig: sig(cfg), km: cfg.km, dx: cfg.dx, dy: cfg.dy };
     if (shown && shown.sig === mine.sig) { pending = null; setPill('', STR.ready, 0); updateApply(); return; }
     try {
       const r = await api('/api/render', cfg);
@@ -168,7 +188,7 @@
   function show(key, made) {
     const probe = new Image();
     probe.onload = () => {
-      shown = { key, km: made.km, sig: made.sig };
+      shown = { key, km: made.km, dx: made.dx, dy: made.dy, sig: made.sig };
       pending = null;
       setPill('', STR.cached, 1);
       setTimeout(() => !pending && setPill('', STR.ready, 0), 1200);
@@ -230,9 +250,43 @@
     buildSide(); buildScreens(); syncControls(); draw(); syncRestore();
   }
 
+  // ---------- drag to move the map, wheel to zoom (around the pointer) ----------
+  function initPanZoom() {
+    const desk = $('#desk');
+    let drag = null;
+    desk.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      desk.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, y: e.clientY, dx: cfg.dx, dy: cfg.dy };
+      desk.classList.add('grabbing');
+    });
+    desk.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const mpp = metresPerPx(cfg.km) / deskScale;      // metres per screen pixel
+      set({ dx: drag.dx - (e.clientX - drag.x) * mpp, dy: drag.dy + (e.clientY - drag.y) * mpp });
+    });
+    const end = () => { drag = null; desk.classList.remove('grabbing'); };
+    desk.addEventListener('pointerup', end);
+    desk.addEventListener('pointercancel', end);
+    desk.addEventListener('dblclick', () => set({ dx: 0, dy: 0 }));
+    $('#stage').addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const { min, max } = state.km;
+      let km = Math.round(cfg.km * (e.deltaY < 0 ? 0.88 : 1 / 0.88));
+      if (km === cfg.km) km += e.deltaY < 0 ? -1 : 1;
+      km = Math.min(max, Math.max(min, km));
+      if (km === cfg.km) return;
+      const r = desk.getBoundingClientRect();
+      const px = (e.clientX - r.left) / deskScale - state.desktop.w / 2;    // pointer, from the desktop centre
+      const py = (e.clientY - r.top) / deskScale - state.desktop.h / 2;
+      const grow = metresPerPx(cfg.km) - metresPerPx(km);                  // keeps the map point under the pointer still
+      set({ km, dx: cfg.dx + px * grow, dy: cfg.dy - py * grow });
+    }, { passive: false });
+  }
+
   async function init() {
     for (const [id, key] of [['title', 'title'], ['h-screens', 'screens'], ['rescan', 'rescan'], ['h-zoom', 'zoom'],
-      ['h-theme', 'theme'], ['h-place', 'place'], ['l-city', 'city'], ['l-country', 'country'], ['h-coords', 'coords'],
+      ['recenter', 'recenter'], ['h-theme', 'theme'], ['h-place', 'place'], ['l-city', 'city'], ['l-country', 'country'], ['h-coords', 'coords'],
       ['l-lat', 'lat'], ['l-lon', 'lon'], ['l-labels', 'labels'], ['restore', 'restore'], ['folder', 'folder']]) {
       $('#' + id).textContent = STR[key];
     }
@@ -241,6 +295,7 @@
     if (!state.screens.length) { toast(state.error || STR.noScreens, true); return; }
     cfg = { ...state.defaults, ...readHash() };
     if (!themeOf(cfg.theme) || !state.themes.some((t) => t.id === cfg.theme)) cfg.theme = state.themes[0].id;
+    cfg.km = Math.min(state.km.max, Math.max(state.km.min, cfg.km));
     $('#km').min = state.km.min;
     $('#km').max = state.km.max;
     buildSide(); buildScreens(); syncControls(); draw(); syncRestore(); updateApply();
@@ -253,6 +308,8 @@
       try { await api('/api/restore', {}); toast(STR.restored); } catch (e) { toast(fmt(STR.error, { msg: e.message }), true); }
     });
     $('#folder').addEventListener('click', () => api('/api/open-folder', {}));
+    initPanZoom();
+    $('#recenter').addEventListener('click', () => set({ dx: 0, dy: 0 }));
     window.addEventListener('keydown', (e) => { if (e.ctrlKey && e.key === 'Enter') onApply(); });
     new ResizeObserver(draw).observe($('#stage'));
     setInterval(() => api('/api/ping').catch(() => setPill('error', STR.offline)), 3000);

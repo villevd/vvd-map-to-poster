@@ -1,5 +1,6 @@
 """The 2-D poster: road drawing, typography and the full poster figure."""
 
+import math
 import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import numpy as np
@@ -315,6 +316,7 @@ def create_poster(
     include_labels=True,
     include_gradient=True,
     fetch_dist=None,
+    view_offset=None,
 ):
     """
     Generate a complete map poster with roads, water, parks, and typography.
@@ -455,7 +457,11 @@ def create_poster(
     edge_widths = get_edge_widths_by_type(g_proj)
 
     # Determine cropping limits to maintain the poster aspect ratio
-    crop_xlim, crop_ylim = get_crop_limits(g_proj, point, fig, compensated_dist)
+    view_point = point
+    if view_offset:   # (metres east, metres north): look at a spot beside the downloaded centre
+        east, north = view_offset
+        view_point = (point[0] + north / 111320.0, point[1] + east / (111320.0 * math.cos(math.radians(point[0]))))
+    crop_xlim, crop_ylim = get_crop_limits(g_proj, view_point, fig, compensated_dist)
 
     # Soft glow halos beneath the roads (theme-controlled, e.g. midnight_blue_contrast)
     if THEME.get('glow'):

@@ -66,6 +66,21 @@ class NamingTests(unittest.TestCase):
         self.assertLess(layout.fetch_distance(7040, 2520, 12), d)
 
 
+class PanTests(unittest.TestCase):
+    def test_no_room_to_pan_at_the_widest_zoom_and_room_when_zoomed_in(self):
+        lx, ly = layout.pan_limits(layout.MAX_KM, 7040, 2520)
+        self.assertLess(lx, 600)   # only the rounding of the download radius is left
+        lx12, ly12 = layout.pan_limits(12, 7040, 2520)
+        self.assertGreater(lx12, 6000)
+        self.assertGreater(ly12, lx12)   # the map is wide, so there is more room up and down than sideways
+
+    def test_clamp_pan_keeps_the_view_inside_the_download(self):
+        dx, dy = layout.clamp_pan(10 ** 7, -10 ** 7, 12, 7040, 2520)
+        lx, ly = layout.pan_limits(12, 7040, 2520)
+        self.assertEqual((dx, dy), (round(lx), -round(ly)))
+        self.assertEqual(layout.clamp_pan(100.4, -50.6, 12, 7040, 2520), (100, -51))
+
+
 class CommandTests(unittest.TestCase):
     def settings(self, **over):
         base = dict(city="Val-d'Or", country="Canada", lat="48.1", lon="-77.7", theme="terracotta",
@@ -88,6 +103,17 @@ class CommandTests(unittest.TestCase):
         a = render.command(self.settings(distance_m=6000), "x")
         b = render.command(self.settings(distance_m=20000), "x")
         self.assertEqual(a[a.index("--fetch-distance") + 1], b[b.index("--fetch-distance") + 1])
+
+    def test_offset_is_passed_and_changes_the_output_name(self):
+        cmd = render.command(self.settings(dx=1500, dy=-800), "x")
+        self.assertEqual(cmd[cmd.index("--view-offset") + 1:cmd.index("--view-offset") + 3], ["1500", "-800"])
+        self.assertNotIn("--view-offset", render.command(self.settings(), "x"))
+        self.assertNotEqual(self.settings().output(), self.settings(dx=1500).output())
+
+    def test_fallback_download_still_covers_an_offset_view(self):
+        a = render.command(self.settings(), "x", wide=False)
+        b = render.command(self.settings(dx=3000), "x", wide=False)
+        self.assertGreater(int(b[b.index("--fetch-distance") + 1]), int(a[a.index("--fetch-distance") + 1]))
 
     def test_no_buildings_download_for_wallpapers(self):
         self.assertIn("--no-buildings", render.command(self.settings(), "x"))

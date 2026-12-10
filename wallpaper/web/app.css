@@ -42,7 +42,9 @@ header { position: relative; display: flex; align-items: center; justify-content
 
 main { display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 4px 16px 16px; min-height: 0; }
 #stage { position: relative; display: grid; place-items: center; min-height: 0; border-radius: 18px; background: radial-gradient(800px 400px at 50% 40%, #131824, #0c0f15); border: 1px solid var(--line); overflow: hidden; }
-#desk { position: relative; }
+#desk { position: relative; cursor: grab; touch-action: none; user-select: none; }
+#desk.grabbing { cursor: grabbing; }
+.head-right { display: flex; align-items: center; gap: 8px; }
 #wash, #shade { position: absolute; inset: 0; background-repeat: no-repeat; }
 #shade { background: rgba(6, 8, 12, .78); }
 #screens { position: absolute; inset: 0; }
@@ -111,3 +113,4 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; overflow-y: auto; } body { overflow: auto; } #stage { min-height: 280px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+#desk.grabbing #wash, #desk.grabbing .screen { transition: none; }

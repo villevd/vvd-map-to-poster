@@ -134,7 +134,7 @@ class App:
 
     def defaults(self):
         base = {"city": render.DEFAULT_CITY, "country": render.DEFAULT_COUNTRY, "lat": render.DEFAULT_LAT,
-                "lon": render.DEFAULT_LON, "theme": render.DEFAULT_THEME, "km": layout.DEFAULT_KM, "labels": False}
+                "lon": render.DEFAULT_LON, "theme": render.DEFAULT_THEME, "km": layout.DEFAULT_KM, "labels": False, "dx": 0, "dy": 0}
         try:
             base.update(json.loads(LAST_FILE.read_text(encoding="utf-8")))
         except (OSError, ValueError):
@@ -153,6 +153,7 @@ class App:
                         "upscale": round(layout.upscale_factor(w, h), 2)},
             "themes": theme_cards(), "defaults": self.defaults(),
             "km": {"min": layout.MIN_KM, "max": layout.MAX_KM},
+            "reach": layout.fetch_distance(w, h),
             "canRestore": apply.recall(render.PREVIOUS_FILE) is not None,
         }
 
@@ -175,13 +176,17 @@ class App:
         if not city or not country:
             raise ValueError(S.BAD_REQUEST)
         _, _, w, h = layout.virtual_rect(self.screens)
-        return render.Settings(city, country, lat, lon, theme, km * 1000, bool(body.get("labels")), w, h)
+        try:
+            dx, dy = layout.clamp_pan(float(body.get("dx", 0)), float(body.get("dy", 0)), km, w, h)
+        except (TypeError, ValueError):
+            raise ValueError(S.BAD_REQUEST) from None
+        return render.Settings(city, country, lat, lon, theme, km * 1000, bool(body.get("labels")), w, h, dx, dy)
 
     def render(self, body):
         settings = self.settings(body)
         render.OUT_DIR.mkdir(parents=True, exist_ok=True)
         LAST_FILE.write_text(json.dumps({k: body.get(k) for k in
-                                         ("city", "country", "lat", "lon", "theme", "km", "labels")}),
+                                         ("city", "country", "lat", "lon", "theme", "km", "labels", "dx", "dy")}),
                              encoding="utf-8")
         png = settings.output()
         if png.exists():

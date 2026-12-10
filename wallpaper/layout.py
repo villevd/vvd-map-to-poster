@@ -75,6 +75,27 @@ def fetch_distance(width, height, km=MAX_KM):
     return int(-(-needed // FETCH_STEP_M) * FETCH_STEP_M)
 
 
+def view_half(km, width, height):
+    """Half the map's width and height in metres for a radius of `km` (mirrors create_map_poster.py)."""
+    ratio = max(width, height) / min(width, height)
+    long_half = km * 1000 * ratio / 4
+    if width >= height:
+        return long_half, long_half * height / width
+    return long_half * width / height, long_half
+
+
+def pan_limits(km, width, height):
+    """How far (metres east/west, north/south) the view can move before it leaves the widest download."""
+    reach = fetch_distance(width, height)
+    hx, hy = view_half(km, width, height)
+    return max(0, reach - hx), max(0, reach - hy)
+
+
+def clamp_pan(dx, dy, km, width, height):
+    lx, ly = pan_limits(km, width, height)
+    return round(min(lx, max(-lx, dx))), round(min(ly, max(-ly, dy)))
+
+
 def cache_key(parts):
     """Short stable id for a set of render settings, so an identical request reuses the file."""
     import hashlib

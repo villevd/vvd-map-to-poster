@@ -38,10 +38,12 @@ class Settings:
     labels: bool
     width: int      # desktop size in pixels
     height: int
+    dx: int = 0     # view offset in metres east of the centre
+    dy: int = 0     # view offset in metres north of the centre
 
     def key(self):
         return layout.cache_key([self.city, self.country, self.lat, self.lon, self.theme, self.distance_m,
-                                 self.labels, self.width, self.height, "no-buildings"])
+                                 self.labels, self.width, self.height, self.dx, self.dy, "no-buildings"])
 
     def output(self):
         return OUT_DIR / f"wallpaper_{self.key()}.png"
@@ -72,7 +74,13 @@ def command(settings, stem, wide=True):
     # Wide: one big download shared by every zoom. The last tries use just this zoom's area, which is easier on a busy
     # server. Either way the radius is a whole number so the download cache is hit again next time.
     km = layout.MAX_KM if wide else settings.distance_m / 1000
-    cmd += ["--fetch-distance", str(layout.fetch_distance(settings.width, settings.height, km)), "--no-buildings"]
+    fetch = layout.fetch_distance(settings.width, settings.height, km)
+    if not wide:   # cover the offset view too
+        fetch = layout.fetch_distance(settings.width, settings.height, km) + (
+            -(-max(abs(settings.dx), abs(settings.dy)) // layout.FETCH_STEP_M) * layout.FETCH_STEP_M)
+    cmd += ["--fetch-distance", str(fetch), "--no-buildings"]
+    if settings.dx or settings.dy:
+        cmd += ["--view-offset", str(settings.dx), str(settings.dy)]
     if settings.lat.strip() and settings.lon.strip():
         cmd += ["-lat", settings.lat.strip(), "-long", settings.lon.strip()]
     if not settings.labels:

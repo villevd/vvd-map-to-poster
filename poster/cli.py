@@ -245,6 +245,15 @@ Examples:
              "where each panel's fade would otherwise double up at the seams)",
     )
     parser.add_argument(
+        "--view-offset",
+        type=float,
+        nargs=2,
+        metavar=("EAST", "NORTH"),
+        default=None,
+        help="Centre the poster this many metres east and north of the city centre. Use --fetch-distance so the "
+             "downloaded area still covers the view (2D posters only)",
+    )
+    parser.add_argument(
         "--fetch-distance",
         type=int,
         default=None,
@@ -520,6 +529,7 @@ Examples:
                 include_labels=args.labels,
                 include_gradient=args.gradient,
                 fetch_dist=args.fetch_distance,
+                view_offset=args.view_offset,
             )
 
         print("\n" + "=" * 50)

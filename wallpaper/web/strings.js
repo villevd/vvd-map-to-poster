@@ -5,6 +5,7 @@ window.STR = {
   rescan: 'Détecter',
   zoom: 'Rayon de la carte',
   km: '{km} km',
+  recenter: 'Recentrer',
   theme: 'Thème',
   place: 'Lieu',
   city: 'Ville',

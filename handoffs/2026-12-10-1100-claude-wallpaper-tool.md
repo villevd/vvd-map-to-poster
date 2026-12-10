@@ -45,6 +45,11 @@ Added to `CHANGELOG.md` under 2026-12-10.
 - Result: first wide download 265 s, then another theme and another zoom 4 s each. Wallpapers skip buildings (`--no-buildings`).
 - Note: `cache/` is 15 GB (OSMnx HTTP cache JSON); safe to delete the `*.json` files if space matters.
 
+## Fourth pass: drag and wheel
+- Pan = view offset in metres (`dx`, `dy`) from the downloaded centre, so panning reuses the cached download (`--view-offset` in
+  `poster/cli.py`, `view_offset` in `poster/render2d.py`). Offsets are clamped to what the wide download covers (`layout.pan_limits`).
+- Verified in the browser pane: drag and wheel change the URL state, a render with an offset completed from cache.
+
 ## Retro
 - **Duration:** about 45 min, most of it waiting on the map server
 - **Verified how:** unit tests (geometry, command), screen detection on the real 4 screens, one real render at 7040 x 2520 (posters/wallpapers/desktop), window screenshot with the preview

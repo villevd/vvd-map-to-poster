@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## 2026-12-10
+- Wallpaper maker: drag the map to move it and scroll the wheel to zoom around the pointer. The preview follows
+  instantly and the real map is drawn a moment later. Double-click or "Recentrer" puts it back in the middle.
+  fr: Fond d’écran : glissez la carte pour la déplacer et utilisez la molette pour zoomer autour du pointeur. L’aperçu
+  suit tout de suite et la vraie carte est dessinée un instant plus tard. Un double-clic ou « Recentrer » la remet au centre.
 - Map downloads no longer get stuck when the main OpenStreetMap server refuses your address: the poster tool tests the
   servers with a real query and switches to one that works. The wallpaper maker downloads one wide area once, so
   changing the zoom, theme or city name afterwards takes a few seconds. Wallpapers no longer draw individual buildings.
