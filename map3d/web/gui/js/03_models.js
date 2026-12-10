@@ -24,7 +24,7 @@ function openModel(file) {
   $('#previewMount').innerHTML = '<p class="none">Loading this model’s live controls…</p>';
   $('#insights').innerHTML = '<p class="none">Reading this model…</p>';
   v.onload = () => { v.contentWindow.focus(); mountPreviewPanel(v); lastCfg = readCfg(v); renderInsights(); };
-  document.querySelectorAll('li.m').forEach(li => { const on = li.dataset.file === file; li.classList.toggle('sel', on); li.setAttribute('aria-current', on ? 'true' : 'false'); });
+  if (libTable) libTable.redraw();
 }
 function stat(k, v, s) {
   return `<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ''}</div>`;
@@ -87,35 +87,28 @@ function renderInsights() {
   if (cb) cb.onclick = () => { try { navigator.clipboard.writeText(coords).then(() => { cb.textContent = 'Copied ✓'; }, () => {}); } catch (e) {} };
 }
 
+let libTable = null;
 function renderLibrary() {
-  const ul = $('#models'), q = $('#libSearch').value.trim().toLowerCase();
   $('#libCount').textContent = lastModels.length ? String(lastModels.length) : '';
-  ul.innerHTML = '';
-  if (!lastModels.length) { ul.innerHTML = '<li class="empty">No models yet. Build one in the Create tab.</li>'; return; }
-  const list = lastModels.filter(m => !q || `${m.city} ${m.theme} ${new Date(m.mtime * 1000).toLocaleDateString()}`.toLowerCase().includes(q));
-  if (!list.length) { ul.innerHTML = `<li class="empty">Nothing matches “${esc(q)}”.</li>`; return; }
-  for (const m of list) {
-    const li = document.createElement('li');
-    li.className = 'm' + (m.file === selected ? ' sel' : ''); li.dataset.file = m.file;
-    li.tabIndex = 0; li.setAttribute('role', 'button'); li.setAttribute('aria-label', `Open ${m.city}`);
-    const png = m.extras.includes('png');
-    li.innerHTML = `${png ? `<img class="thumb" loading="lazy" alt="" src="${assetUrl(m.file, 'png')}?v=${fileVer(m.file)}">` : '<div class="thumb ph" aria-hidden="true">◈</div>'}
-      <div class="mbody"><b></b><span class="meta"></span><div class="links"></div></div>`;
-    li.querySelector('b').textContent = m.city;
-    li.querySelector('.meta').textContent = `${m.theme} · ${timeAgo(m.mtime)} · ${m.size_mb} MB`;
-    const links = li.querySelector('.links');
-    const a = (href, text, dl) => {
-      const e = document.createElement('a'); e.href = href; e.textContent = text; e.target = '_blank'; e.rel = 'noopener';
-      if (dl) e.download = '';
-      e.onclick = ev => ev.stopPropagation(); e.onkeydown = ev => ev.stopPropagation(); links.appendChild(e);
-    };
-    a(viewUrl(m.file), 'Open in tab ↗');
-    if (m.file.endsWith('.db')) a('/files/' + encodeURIComponent(m.file), 'Baked map', true);
-    for (const ext of m.extras) a(assetUrl(m.file, ext), ext.toUpperCase(), ext !== 'png');
-    li.onclick = () => openModel(m.file);
-    li.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModel(m.file); } };
-    ul.appendChild(li);
-  }
+  if (libTable) { libTable.set(lastModels); return; }
+  const p = new URLSearchParams(location.search), link = (href, text, dl) =>
+    `<a href="${esc(href)}" target="_blank" rel="noopener" ${dl ? 'download' : ''}>${esc(text)}</a>`;
+  libTable = VTable($('#models'), {
+    id: 'library', rows: lastModels, onRow: m => openModel(m.file), rowClass: m => (m.file === selected ? 'sel' : ''),
+    initial: { q: p.get('q') || '', sort: p.get('sort') ? [{ key: p.get('sort'), dir: p.get('dir') === 'desc' ? 'desc' : 'asc' }] : [] },
+    labels: { search: 'Search city, theme or date', count: n => `${n} model${n === 1 ? '' : 's'}`, empty: 'Nothing matches.', clear: 'Clear search',
+      none: 'No models yet. Build one in the Create tab.' },
+    onState: s => syncUrl({ q: s.q, sort: s.sort[0] ? s.sort[0].key : '', dir: s.sort[0] && s.sort[0].dir === 'desc' ? 'desc' : '' }, false),
+    columns: [
+      { key: 'city', label: 'Map', icon: '◈', render: m => `${m.extras.includes('png') ? `<img class="vt-thumb" loading="lazy" alt="" src="${assetUrl(m.file, 'png')}?v=${fileVer(m.file)}">` : ''}<b>${esc(m.city)}</b>` },
+      { key: 'theme', label: 'Theme', icon: '◐' },
+      { key: 'mtime', label: 'Modified', type: 'number', icon: '◷', render: m => esc(timeAgo(m.mtime)) },
+      { key: 'size_mb', label: 'Size (MB)', type: 'number', icon: '▥', total: true, fmt: v => Math.round(v * 10) / 10 },
+      { key: 'files', label: 'Files', icon: '⇩', hidden: true, value: m => m.extras.join(' '),
+        render: m => [link(viewUrl(m.file), 'Open in tab ↗')].concat(m.file.endsWith('.db') ? [link('/files/' + encodeURIComponent(m.file), 'Baked map', true)] : [],
+          m.extras.map(ext => link(assetUrl(m.file, ext), ext.toUpperCase(), ext !== 'png'))).join(' ') },
+    ],
+  });
 }
 async function loadModels(openFirst) {
   const models = await api('/api/models');
@@ -127,7 +120,6 @@ async function loadModels(openFirst) {
   const first = models.some(m => m.file === last) ? last : models[0].file;
   if (openFirst && !selected) openModel(first); else openModel(selected || first);
 }
-$('#libSearch').addEventListener('input', renderLibrary);
 
 // ---- hot reload of the exported files (posters/: html, png, glb, stl) --------------------------------
 // The server lists every exported file with its time and size. When one changes (rebuilt, copied in, deleted),

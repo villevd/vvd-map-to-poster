@@ -6,6 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3D City Maps</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="/assets/table.css">
+<script>try{var th=localStorage.getItem('map3d-ui-theme');if(th==='light'||th==='dark')document.documentElement.dataset.theme=th;}catch(e){}</script>
 <style>
 __GUI_CSS__</style>
 </head>
@@ -122,10 +125,12 @@ __GUI_CSS__</style>
 
     <!-- ================= LIBRARY ================= -->
     <section class="tabpanel" id="tab-library" role="tabpanel" aria-labelledby="t-library" hidden>
-      <input type="search" id="libSearch" placeholder="Search city, theme or date…" aria-label="Search models">
-      <ul id="models"></ul>
+      <div id="models"></div>
     </section>
   </div>
+  <footer class="sidefoot" aria-label="Pages">
+    <a href="/settings">Settings</a><a href="/changelog">Changelog</a><a href="/tests">Tests</a><a href="/brand">Brand</a><span id="buildTag" class="dim" title="Version and build time"></span>
+  </footer>
   <div id="resizer" role="separator" aria-orientation="vertical" aria-label="Resize panel (drag, or use arrow keys)" tabindex="0" title="Drag to resize · double-click to reset"></div>
 </aside>
 <main>
@@ -133,6 +138,7 @@ __GUI_CSS__</style>
     takes a minute; rebuilding the same area is fast. Drag to orbit, scroll to zoom.</div></div>
   <iframe id="view" title="3D model" hidden></iframe>
 </main>
+<script src="/assets/table.js"></script>
 <script>
 __GUI_JS__</script>
 </body>

@@ -418,6 +418,30 @@ class HttpApi(unittest.TestCase):
         self.assertEqual(headers.get("Access-Control-Allow-Origin"), "*")
         self.assertIn("POST", headers.get("Access-Control-Allow-Methods", ""))
 
+    def test_health_has_build_info(self):
+        _, body = self.get_json("/api/v1/health")
+        for key in ("version", "commit", "built_at", "uptime_s", "started_at"):
+            self.assertIn(key, body)
+        self.assertIsInstance(body["uptime_s"], int)
+
+    def test_openapi_lists_every_route(self):
+        status, spec = self.get_json("/api/v1/openapi.json")
+        self.assertEqual(status, 200)
+        self.assertTrue(spec["openapi"].startswith("3.1"))
+        self.assertIn("Error", spec["components"]["schemas"])
+        for method, pattern, fn in kapi.ROUTES:
+            path = kapi._GROUP_RE.sub(r"{\1}", pattern.pattern).replace("\\.", ".")
+            self.assertIn(method.lower(), spec["paths"][path])
+        op = spec["paths"]["/api/v1/models/{id}"]["get"]
+        self.assertEqual(op["parameters"][0]["name"], "id")
+        self.assertTrue(op["summary"])
+
+    def test_docs_page_is_html(self):
+        status, headers, raw = self.call("GET", "/docs")
+        self.assertEqual(status, 200)
+        self.assertTrue(headers["Content-Type"].startswith("text/html"))
+        self.assertIn(b"/api/v1/openapi.json", raw)
+
     def test_aircraft_index_match_and_glb(self):
         status, body = self.get_json("/api/v1/aircraft")
         self.assertEqual(status, 200)

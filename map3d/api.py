@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import service
+from . import buildinfo, service
 from .aircraft import AXES, FORMAT, Library, LibraryError
 
 API_VERSION = "1"
@@ -173,11 +173,13 @@ def _aircraft_view(api: KioskApi, entry: dict) -> dict:
 
 def r_health(api: KioskApi, m, q, body):
     counts = Counter(meta.get("status") for meta in api.store.all())
+    info = buildinfo.get()
     return _json(200, {
         "ok": True, "service": "maptoposter kiosk api", "api_version": API_VERSION,
         "aircraft": {"count": len(api.library.entries), "generated": api.library.generated},
         "models": dict(counts), "default_model": api.default_id,
         "builds_idle": api.runner.idle() if api.runner else None,
+        **{k: info[k] for k in ("version", "commit", "built_at", "uptime_s", "started_at")},
     })
 
 
@@ -285,7 +287,79 @@ def r_events(api: KioskApi, m, q, body):
     return _json(200, response)
 
 
+def r_openapi(api: KioskApi, m, q, body):
+    """OpenAPI 3.1 description of this API, generated from the route table."""
+    return _json(200, build_openapi())
+
+
+def r_docs(api: KioskApi, m, q, body):
+    """Interactive API documentation page."""
+    return 200, {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache"}, DOCS_HTML.encode("utf-8")
+
+
+SCALAR_SRC = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.25.28"
+DOCS_HTML = f"""<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation de l'API de la carte 3D</title>
+</head>
+<body>
+<noscript>Cette page de documentation demande JavaScript. La description brute est à /api/v1/openapi.json.</noscript>
+<script id="api-reference" data-url="/api/v1/openapi.json"></script>
+<script src="{SCALAR_SRC}"></script>
+</body>
+</html>
+"""
+
+_BINARY_ROUTES = {r_aircraft_glb: "model/gltf-binary", r_model_glb: "model/gltf-binary", r_docs: "text/html"}
+_ERROR_REF = {"$ref": "#/components/schemas/Error"}
+_GROUP_RE = re.compile(r"\(\?P<(\w+)>[^()]*\)")
+
+
+def _error_response(description: str) -> dict:
+    return {"description": description, "content": {"application/json": {"schema": _ERROR_REF}}}
+
+
+def build_openapi() -> dict:
+    """Build the OpenAPI document from ROUTES: paths, methods, path parameters and summaries."""
+    paths: dict = {}
+    for method, pattern, fn in ROUTES:
+        template = _GROUP_RE.sub(r"{\1}", pattern.pattern).replace("\\.", ".")
+        doc = (fn.__doc__ or "").strip().splitlines()
+        op: dict = {
+            "operationId": fn.__name__.removeprefix("r_"),
+            "summary": doc[0].strip() if doc else fn.__name__.removeprefix("r_").replace("_", " "),
+            "parameters": [{"name": n, "in": "path", "required": True, "schema": {"type": "string"}}
+                           for n in pattern.groupindex],
+            "responses": {
+                "200": {"description": "Success", "content": {
+                    _BINARY_ROUTES.get(fn, "application/json"):
+                        {"schema": {"type": "string", "format": "binary"} if fn in _BINARY_ROUTES
+                         else {"type": "object"}}}},
+                "404": _error_response("Not found"),
+                "500": _error_response("Internal error"),
+            },
+        }
+        if not op["parameters"]:
+            del op["parameters"]
+        if method == "POST":
+            op["requestBody"] = {"required": True, "content": {"application/json": {"schema": {"type": "object"}}}}
+            op["responses"]["400"] = _error_response("Invalid request")
+        paths.setdefault(template, {})[method.lower()] = op
+    info = {"title": "maptoposter kiosk API", "version": API_VERSION,
+            "description": "Aircraft library, 3D city models and event placement."}
+    error = {"type": "object", "required": ["error"], "properties": {"error": {
+        "type": "object", "required": ["status", "message"],
+        "properties": {"status": {"type": "integer"}, "message": {"type": "string"}},
+        "additionalProperties": True}}}
+    return {"openapi": "3.1.0", "info": info, "paths": paths, "components": {"schemas": {"Error": error}}}
+
+
 ROUTES = [
+    ("GET", re.compile(r"/api/v1/openapi\.json"), r_openapi),
+    ("GET", re.compile(r"/docs"), r_docs),
     ("GET", re.compile(r"/api/v1/health"), r_health),
     ("GET", re.compile(r"/api/v1/aircraft"), r_aircraft_index),
     ("GET", re.compile(r"/api/v1/aircraft/match"), r_aircraft_match),

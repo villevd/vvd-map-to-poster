@@ -35,12 +35,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import bakedmap, chunks
+from . import bakedmap, buildinfo, chunks, crash_report, logging_config, pages
 
 ROOT = Path(__file__).resolve().parent.parent
 POSTERS = ROOT / "posters"
 THEMES = ROOT / "themes"
-DEFAULT_PORT = 8777
+DEFAULT_PORT = int(os.environ.get("MAP3D_PORT") or 8777)
+log = logging_config.get_logger("gui")
 PKG_DIR = Path(__file__).resolve().parent
 HOT_RELOAD_ENV = "MAP3D_HOT_RELOAD"          # set for the server process the supervisor starts
 WATCH_SUFFIXES = (".py", ".js", ".css", ".html")
@@ -364,8 +365,20 @@ def list_models() -> list[dict]:
 class Handler(BaseHTTPRequestHandler):
     server_version = "map3d-gui"
 
-    def log_message(self, fmt, *args):  # keep the terminal quiet
-        pass
+    QUIET_PATHS = ("/api/job", "/api/current", "/api/logs", "/api/dev-stamp", "/api/posters-stamp", "/api/detect-cars",
+                   "/api/version", "/api/health", "/assets/")
+
+    def log_message(self, fmt, *args):
+        """One log line per request; the polling endpoints only show up when they fail."""
+        try:
+            code = int(str(args[1]))
+        except (IndexError, ValueError):
+            code = 0
+        path = urlparse(self.path).path
+        if code >= 400:
+            log.warning("%s %s -> %s", self.command, self.path, code)
+        elif not path.startswith(self.QUIET_PATHS):
+            log.info("%s %s -> %s", self.command, self.path, code)
 
     # -- plumbing ---------------------------------------------------------
     def _host_ok(self) -> bool:
@@ -394,9 +407,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(403, "Forbidden host")
         url = urlparse(self.path)
         q = parse_qs(url.query)
-        if url.path in ("/favicon.ico", "/favicon.svg"):
-            # Browsers request /favicon.ico by themselves; the page links the SVG icon too.
+        if url.path == "/favicon.ico":
+            return self._send(200, FAVICON_ICO.read_bytes(), "image/x-icon", {"Cache-Control": "max-age=86400"})
+        if url.path == "/favicon.svg":
             return self._send(200, FAVICON_SVG.read_bytes(), "image/svg+xml", {"Cache-Control": "max-age=86400"})
+        if pages.handle_get(self, url.path, q):
+            return
         if url.path == "/":
             page = INDEX_HTML
             if os.environ.get(HOT_RELOAD_ENV):
@@ -530,6 +546,8 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return self._error(400, "Invalid JSON")
         path = urlparse(self.path).path
+        if pages.handle_post(self, path):
+            return
         if path == "/api/generate":
             try:
                 job = start_job(params)
@@ -554,15 +572,41 @@ class Handler(BaseHTTPRequestHandler):
         return self._error(404, "Not found")
 
 
+def port_holder(port: int) -> str:
+    """Name of the process listening on ``port`` (empty when unknown). Windows and POSIX."""
+    try:
+        if os.name == "nt":
+            out = subprocess.run(["netstat", "-ano", "-p", "tcp"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10).stdout
+            m = re.search(rf"^\s*TCP\s+\S+:{port}\s+(?:0\.0\.0\.0|\[::\]):0\s+\S+\s+(\d+)", out, re.M)   # state word is localized
+            if not m:
+                return ""
+            task = subprocess.run(["tasklist", "/FI", f"PID eq {m[1]}", "/FO", "CSV", "/NH"], capture_output=True,
+                                  text=True, encoding="utf-8", errors="replace", timeout=10).stdout
+            name = task.split(",")[0].strip('"') if task.strip() else "?"
+            return f"{name} (pid {m[1]})"
+        out = subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fpc"], capture_output=True, text=True,
+                             timeout=10).stdout
+        pid = re.search(r"^p(\d+)", out, re.M)
+        cmd = re.search(r"^c(.+)", out, re.M)
+        return f"{cmd[1] if cmd else '?'} (pid {pid[1]})" if pid else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = os.name != "nt"        # on Windows this flag lets a second server share a busy port
+
+
 def make_server(port: int = DEFAULT_PORT) -> ThreadingHTTPServer:
-    """Bind to 127.0.0.1, trying the next few ports if one is busy."""
-    last: Exception | None = None
-    for p in range(port, port + 20):
-        try:
-            return ThreadingHTTPServer(("127.0.0.1", p), Handler)
-        except OSError as e:
-            last = e
-    raise OSError(f"No free port near {port}: {last}")
+    """Bind to 127.0.0.1 on exactly ``port``. When it is taken, fail naming the process that holds it."""
+    try:
+        return _Server(("127.0.0.1", port), Handler)
+    except OSError as e:
+        holder = port_holder(port)
+        who = f" par {holder}" if holder else ""
+        raise OSError(f"Le port {port} est déjà utilisé{who}. Fermez-le ou choisissez un autre port "
+                      f"(--port ou la variable MAP3D_PORT).") from e
 
 
 def _snapshot() -> dict[str, int]:
@@ -577,30 +621,19 @@ def _snapshot() -> dict[str, int]:
     return files
 
 
-def _free_port(start: int) -> int:
-    for p in range(start, start + 20):
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            try:
-                s.bind(("127.0.0.1", p))
-                return p
-            except OSError:
-                continue
-    raise OSError(f"No free port near {start}")
-
-
 def _supervise(args) -> int:
     """
     Hot reload: run the server in a child process and restart it whenever a source file changes.
     The page notices the restart (new process id) and reloads itself. A crash waits for the next save.
     """
-    port = _free_port(args.port)
+    port = args.port
     url = f"http://127.0.0.1:{port}/"
     env = dict(os.environ, **{HOT_RELOAD_ENV: "1"})
     opened = False
     child = None
     try:
         while True:
-            print(f"[reload] starting the GUI at {url}", flush=True)
+            log.info("Démarrage de l'interface à %s (rechargement à chaud)", url)
             child = subprocess.Popen([sys.executable, "-m", "map3d.gui", "--no-browser", "--port", str(port)],
                                      cwd=str(PKG_DIR.parent), env=env)
             if not opened and not args.no_browser:
@@ -614,11 +647,11 @@ def _supervise(args) -> int:
                 if now != seen:
                     names = sorted(k for k in set(now) | set(seen) if now.get(k) != seen.get(k))
                     shown = ", ".join(Path(n).name for n in names[:4]) + (" …" if len(names) > 4 else "")
-                    print(f"[reload] changed: {shown} — restarting", flush=True)
+                    log.info("Fichiers modifiés : %s, redémarrage", shown)
                     break
                 if not reported and child.poll() is not None:
                     reported = True
-                    print("[reload] the GUI stopped (see the error above). Save a file to start it again.", flush=True)
+                    log.error("L'interface s'est arrêtée (voir l'erreur ci-dessus). Enregistrez un fichier pour la relancer.")
             if child.poll() is None:
                 child.terminate()
                 try:
@@ -626,7 +659,7 @@ def _supervise(args) -> int:
                 except subprocess.TimeoutExpired:
                     child.kill()
     except KeyboardInterrupt:
-        print("\nStopped.")
+        log.info("Arrêt demandé")
         if child is not None and child.poll() is None:
             child.terminate()
     return 0
@@ -645,18 +678,26 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-browser", action="store_true", help="Do not open the browser automatically")
     ap.add_argument("--no-reload", action="store_true", help="Do not restart the server when the source files change")
     args = ap.parse_args(argv)
+    logging_config.setup_logging()
     if not args.no_reload and not os.environ.get(HOT_RELOAD_ENV):
         return _supervise(args)
     POSTERS.mkdir(exist_ok=True)
-    server = make_server(args.port)
+    crash_report.check_previous()
+    try:
+        server = make_server(args.port)
+    except OSError as e:
+        log.error("%s", e)
+        return 1
+    crash_report.mark_running()
     url = f"http://127.0.0.1:{server.server_address[1]}/"
-    print(f"3D city maps GUI running at {url}  (Ctrl+C to stop)")
+    logging_config.banner("Cartes 3D", buildinfo.get()["version"], url)
+    log.info("Prêt. Ctrl+C pour arrêter.")
     if not args.no_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nStopped.")
+        log.info("Arrêt demandé")
     finally:
         job = current_job()
         if job:
@@ -667,6 +708,7 @@ def main(argv: list[str] | None = None) -> int:
 
 WEB_DIR = Path(__file__).with_name("web") / "gui"
 FAVICON_SVG = WEB_DIR / "favicon.svg"
+FAVICON_ICO = WEB_DIR / "favicon.ico"
 
 
 def _assemble_index() -> str:
