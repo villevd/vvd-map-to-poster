@@ -15,7 +15,8 @@ button that renders and sets it as the desktop background.
 - [x] `wallpaper/apply.py` Span style, JPEGImportQuality 100, remember and restore the previous wallpaper
 - [x] `wallpaper/gui.py` tkinter window, French strings in `strings.py`
 - [x] `launch_wallpaper.bat`, `test/test_wallpaper.py`, changelog
-- [x] real render and apply checked on this PC (see Retro)
+- [x] real render checked on this PC
+- [ ] apply button clicked (changes the desktop, left to the user)
 
 ## Decisions
 - One image spanning the virtual desktop with Windows "Span" (WallpaperStyle 22): works for any arrangement.
