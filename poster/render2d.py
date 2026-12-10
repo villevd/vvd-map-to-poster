@@ -314,6 +314,7 @@ def create_poster(
     include_buildings=True,
     include_labels=True,
     include_gradient=True,
+    fetch_dist=None,
 ):
     """
     Generate a complete map poster with roads, water, parks, and typography.
@@ -354,7 +355,8 @@ def create_poster(
         # 1. Fetch Street Network
         pbar.set_description("Downloading street network")
         compensated_dist = dist * (max(height, width) / min(height, width)) / 4  # To compensate for viewport crop
-        g = fetch_graph(point, compensated_dist)
+        fetch_dist = max(fetch_dist or 0, compensated_dist)   # fetch a larger area once, crop to the radius below
+        g = fetch_graph(point, fetch_dist)
         if g is None:
             raise RuntimeError("Failed to retrieve street network data.")
         pbar.update(1)
@@ -363,7 +365,7 @@ def create_poster(
         pbar.set_description("Downloading water features")
         water = fetch_features(
             point,
-            compensated_dist,
+            fetch_dist,
             tags={"natural": ["water", "bay", "strait"], "waterway": "riverbank"},
             name="water",
         )
@@ -373,7 +375,7 @@ def create_poster(
         pbar.set_description("Downloading parks/green spaces")
         parks = fetch_features(
             point,
-            compensated_dist,
+            fetch_dist,
             tags={"leisure": "park", "landuse": "grass"},
             name="parks",
         )
@@ -385,7 +387,7 @@ def create_poster(
             pbar.set_description("Downloading railways")
             railways = fetch_features(
                 point,
-                compensated_dist,
+                fetch_dist,
                 tags={"railway": "rail"},
                 name="railways",
             )
@@ -397,7 +399,7 @@ def create_poster(
             pbar.set_description("Downloading buildings")
             buildings = fetch_features(
                 point,
-                compensated_dist,
+                fetch_dist,
                 tags={"building": True},
                 name="buildings",
             )

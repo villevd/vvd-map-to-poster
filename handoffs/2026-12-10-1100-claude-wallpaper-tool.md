@@ -26,10 +26,16 @@ button that renders and sets it as the desktop background.
 - UI in Québec French only (project rule); text in `wallpaper/strings.py`.
 
 ## Files touched
-- `wallpaper/` (new), `launch_wallpaper.bat`, `test/test_wallpaper.py`, `CHANGELOG.md`, `handoffs/OPEN.md`
+- `poster/cli.py`, `poster/render2d.py` (new `--fetch-distance`: download once at a fixed radius, crop to any zoom)
+- `wallpaper/` (new; second pass: web UI in `wallpaper/web/`, tkinter window removed), `launch_wallpaper.bat`, `test/test_wallpaper.py`, `CHANGELOG.md`, `handoffs/OPEN.md`
 
 ## Changelog line
 Added to `CHANGELOG.md` under 2026-12-10.
+
+## Second pass (user: faster, modern, instant zoom, darken non-screens, HD/QHD/4K labels)
+- Window is now a local web page in an Edge/Chrome app window; zoom rescales the shown map at once, render follows.
+- Non-screen areas darkened; labels show HD, Full HD, QHD, 4K UHD.
+- Open: the first wide download can fail when Overpass is busy; render then retries and finally falls back to a small area.
 
 ## Retro
 - **Duration:** about 45 min, most of it waiting on the map server

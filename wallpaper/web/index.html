@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<title>Fond d’écran multi-écrans</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo" aria-hidden="true"></span><h1 id="title"></h1></div>
+  <div class="pill" id="pill" role="status" aria-live="polite"><span class="dot"></span><span id="pill-text"></span></div>
+  <div class="bar" id="bar" aria-hidden="true"><i id="bar-fill"></i></div>
+</header>
+<main>
+  <section id="stage" aria-label="Aperçu">
+    <div id="desk">
+      <div id="wash"></div>
+      <div id="shade"></div>
+      <div id="screens"></div>
+    </div>
+    <p id="desk-note"></p>
+  </section>
+  <aside id="panel">
+    <section class="card">
+      <div class="card-head"><h2 id="h-screens"></h2><button class="ghost" id="rescan"></button></div>
+      <ul id="screen-list"></ul>
+      <p class="muted" id="scale-note"></p>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2 id="h-zoom"></h2><output id="km-out"></output></div>
+      <input type="range" id="km" aria-labelledby="h-zoom">
+    </section>
+    <section class="card">
+      <h2 id="h-theme"></h2>
+      <div id="themes" role="group" aria-labelledby="h-theme"></div>
+    </section>
+    <section class="card">
+      <h2 id="h-place"></h2>
+      <div class="row">
+        <label><span id="l-city"></span><input id="city" autocomplete="off"></label>
+        <label><span id="l-country"></span><input id="country" autocomplete="off"></label>
+      </div>
+      <details>
+        <summary id="h-coords"></summary>
+        <div class="row">
+          <label><span id="l-lat"></span><input id="lat" inputmode="decimal" autocomplete="off"></label>
+          <label><span id="l-lon"></span><input id="lon" inputmode="decimal" autocomplete="off"></label>
+        </div>
+      </details>
+      <label class="switch"><input type="checkbox" id="labels"><i></i><span id="l-labels"></span></label>
+    </section>
+    <div class="actions">
+      <button class="primary" id="apply"><span class="spin" aria-hidden="true"></span><span id="apply-text"></span></button>
+      <div class="two">
+        <button id="restore"></button>
+        <button id="folder"></button>
+      </div>
+    </div>
+  </aside>
+</main>
+<div id="toasts" aria-live="assertive"></div>
+<script src="strings.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

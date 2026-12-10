@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from wallpaper import layout, render  # noqa: E402
+from wallpaper import layout, render, server  # noqa: E402
 from wallpaper.layout import Monitor  # noqa: E402
 
 # Three screens on top (one 352 px lower), one below and shifted: the real layout this tool was written for.
@@ -49,6 +49,19 @@ class LayoutTests(unittest.TestCase):
             layout.virtual_rect([])
 
 
+class NamingTests(unittest.TestCase):
+    def test_resolution_names(self):
+        names = {(1280, 720): "HD", (1920, 1080): "Full HD", (2560, 1440): "QHD", (3840, 2160): "4K UHD",
+                 (1080, 1920): "Full HD", (800, 600): "SD"}
+        for size, name in names.items():
+            self.assertEqual(server.resolution_label(*size), name)
+
+    def test_fetch_distance_covers_the_widest_zoom_for_any_zoom(self):
+        # create_map_poster.py downloads long/short/4 times the radius; at the widest zoom this must match.
+        self.assertEqual(layout.fetch_distance(7040, 2520), round(layout.MAX_KM * 1000 * 7040 / 2520 / 4))
+        self.assertGreater(layout.fetch_distance(7040, 2520), layout.DEFAULT_KM * 1000 * 7040 / 2520 / 4)
+
+
 class CommandTests(unittest.TestCase):
     def settings(self, **over):
         base = dict(city="Val-d'Or", country="Canada", lat="48.1", lon="-77.7", theme="terracotta",
@@ -66,6 +79,11 @@ class CommandTests(unittest.TestCase):
         cmd = render.command(self.settings(lat="", lon="", labels=True), "x")
         self.assertNotIn("-lat", cmd)
         self.assertNotIn("--no-labels", cmd)
+
+    def test_every_zoom_downloads_the_same_area(self):
+        a = render.command(self.settings(distance_m=6000), "x")
+        b = render.command(self.settings(distance_m=20000), "x")
+        self.assertEqual(a[a.index("--fetch-distance") + 1], b[b.index("--fetch-distance") + 1])
 
     def test_output_name_depends_on_settings(self):
         self.assertNotEqual(self.settings().output(), self.settings(theme="noir").output())

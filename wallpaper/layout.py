@@ -55,6 +55,20 @@ def upscale_factor(width, height):
     return width / raw_w
 
 
+MIN_KM = 4
+MAX_KM = 24
+DEFAULT_KM = 12
+
+
+def fetch_distance(width, height, max_km=MAX_KM):
+    """Download radius (m) big enough for the widest zoom, so every zoom, theme and label choice reuses one download.
+
+    Mirrors the radius create_map_poster.py derives from --distance and the poster's aspect ratio.
+    """
+    ratio = max(width, height) / min(width, height)
+    return round(max_km * 1000 * ratio / 4)
+
+
 def cache_key(parts):
     """Short stable id for a set of render settings, so an identical request reuses the file."""
     import hashlib

@@ -1,38 +1,24 @@
-"""Every piece of text the wallpaper window shows (Québec French)."""
+"""Text the wallpaper server sends to the window (Québec French). Text drawn by the page itself is in web/strings.js."""
 
-NB = " "
-
-TITLE = "Fond d’écran multi-écrans"
-SCREENS = "Écrans détectés"
-RESCAN = "Détecter à nouveau"
-NO_SCREENS = "Aucun écran détecté. Cet outil fonctionne sous Windows."
-DESKTOP = f"Bureau{NB}: {{w}} × {{h}} px"
-SCALE_NOTE = "Carte dessinée à {rw} × {rh} px, agrandie de {f:.2f}×"
-SCALE_OK = "Carte dessinée à la résolution exacte du bureau"
-SCREEN_ROW = f"Écran {{n}}{{primary}}{NB}: {{w}} × {{h}}"
-PRIMARY = " (principal)"
-
-CITY = "Ville"
-COUNTRY = "Pays"
-LAT = "Latitude"
-LON = "Longitude"
-THEME = "Thème"
-ZOOM = "Rayon de la carte"
-ZOOM_VALUE = "{km} km"
-LABELS = "Afficher le nom de la ville"
-
-PREVIEW = "Générer l’aperçu"
-APPLY = "Définir comme fond d’écran"
-RESTORE = "Remettre l’ancien fond"
-OPEN_FOLDER = "Ouvrir le dossier"
-
-HINT_EMPTY = "Aperçu des écrans. Appuyez sur « Générer l’aperçu » pour voir la carte."
-STATUS_READY = "Prêt."
-STATUS_RENDER = "Création de la carte… la première fois, les données sont téléchargées."
-STATUS_DONE = f"Aperçu prêt{NB}: {{path}}"
-STATUS_APPLIED = "Fond d’écran appliqué sur tous les écrans."
-STATUS_RESTORED = "Ancien fond d’écran remis."
-STATUS_ERROR = f"Erreur{NB}: {{msg}}"
-NOTHING_TO_RESTORE = "Aucun ancien fond d’écran enregistré."
-BAD_NUMBER = "La latitude et la longitude doivent être des nombres, ou être vides pour chercher la ville."
 RETRY = "Serveur de cartes occupé, nouvel essai dans {wait} s ({n}/{total})"
+STARTING = "Démarrage"
+DONE = "Carte prête"
+SAVING = "Enregistrement"
+NO_SCREENS = "Aucun écran détecté. Cet outil fonctionne sous Windows."
+NOT_RENDERED = "Cette carte n’est pas encore prête."
+NO_PREVIOUS = "Aucun ancien fond d’écran enregistré."
+BAD_COORDS = "La latitude et la longitude doivent être des nombres, ou être vides pour chercher la ville."
+BAD_REQUEST = "Requête invalide."
+
+# (text to find in the poster script's output, label, progress 0..1). First match wins.
+STAGES = [
+    ("Rendering map", "Dessin de la carte", 0.82),
+    ("Downloading buildings", "Téléchargement des bâtiments", 0.7),
+    ("Downloading railways", "Téléchargement des chemins de fer", 0.55),
+    ("Downloading parks", "Téléchargement des parcs", 0.4),
+    ("Downloading water", "Téléchargement des plans d’eau", 0.25),
+    ("Downloading street", "Téléchargement du réseau routier", 0.1),
+    ("Using cached", "Données en cache", 0.5),
+    ("Saving", "Enregistrement de l’image", 0.93),
+]
+RENDER_FAILED = "Le serveur de cartes est occupé. Réessayez dans quelques minutes."

@@ -245,6 +245,13 @@ Examples:
              "where each panel's fade would otherwise double up at the seams)",
     )
     parser.add_argument(
+        "--fetch-distance",
+        type=int,
+        default=None,
+        help="Download map data this far from the centre (metres) and crop to --distance. Keep it fixed and "
+             "every other distance, theme and size reuses the same cached download (2D posters only)",
+    )
+    parser.add_argument(
         "--3d",
         dest="three_d",
         action="store_true",
@@ -512,6 +519,7 @@ Examples:
                 include_buildings=args.buildings,
                 include_labels=args.labels,
                 include_gradient=args.gradient,
+                fetch_dist=args.fetch_distance,
             )
 
         print("\n" + "=" * 50)

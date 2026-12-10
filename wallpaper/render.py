@@ -23,7 +23,7 @@ DEFAULT_COUNTRY = "Canada"
 DEFAULT_LAT = "48.1023356"
 DEFAULT_LON = "-77.7875715"
 DEFAULT_THEME = "terracotta"
-DEFAULT_DISTANCE_M = 12000
+DEFAULT_DISTANCE_M = layout.DEFAULT_KM * 1000
 ATTEMPTS = 4
 
 
@@ -62,13 +62,15 @@ def theme_colors(name):
     return data.get("bg", "#f5ede4"), data.get("text", "#8b4513"), data.get("road_motorway", "#c0623a")
 
 
-def command(settings, stem):
+def command(settings, stem, wide=True):
     """The create_map_poster.py command line for these settings."""
     w_in, h_in = layout.render_inches(settings.width, settings.height)
     cmd = [sys.executable, str(ROOT / "create_map_poster.py"),
            "-c", settings.city, "-C", settings.country,
            "-t", settings.theme, "-d", str(settings.distance_m),
            "-W", str(w_in), "-H", str(h_in), "-f", "png", "--output-name", stem, "--no-gradient"]
+    if wide:   # one big download shared by every zoom; the last tries skip it, a smaller area is easier on the server
+        cmd += ["--fetch-distance", str(layout.fetch_distance(settings.width, settings.height))]
     if settings.lat.strip() and settings.lon.strip():
         cmd += ["-lat", settings.lat.strip(), "-long", settings.lon.strip()]
     if not settings.labels:
@@ -76,11 +78,11 @@ def command(settings, stem):
     return cmd
 
 
-def _run(settings, stem, on_line, on_process):
+def _run(settings, stem, on_line, on_process, wide=True):
     """One create_map_poster.py run. Returns the last output lines."""
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    proc = subprocess.Popen(command(settings, stem), cwd=ROOT, env=env, stdout=subprocess.PIPE,
+    proc = subprocess.Popen(command(settings, stem, wide), cwd=ROOT, env=env, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                             creationflags=flags)
     if on_process:
@@ -96,7 +98,11 @@ def _run(settings, stem, on_line, on_process):
     return tail
 
 
-def render(settings, on_line=None, on_process=None):
+class Cancelled(Exception):
+    """The caller asked to stop (settings changed while rendering)."""
+
+
+def render(settings, on_line=None, on_process=None, cancelled=lambda: False):
     """Make the wallpaper file for these settings and return its path. An identical earlier render is reused."""
     target = settings.output()
     if target.exists():
@@ -105,14 +111,20 @@ def render(settings, on_line=None, on_process=None):
     stem = f"wallpaper_raw_{settings.key()}"
     raw = POSTERS / f"{stem}.png"
     for attempt in range(1, ATTEMPTS + 1):
-        tail = _run(settings, stem, on_line, on_process)
+        tail = _run(settings, stem, on_line, on_process, wide=attempt < ATTEMPTS - 1)
+        if cancelled():
+            raw.unlink(missing_ok=True)
+            raise Cancelled()
         if raw.exists():
             break
         if attempt < ATTEMPTS:
             wait = 15 * 2 ** (attempt - 1)     # the public map server is often at capacity: back off and retry
             if on_line:
                 on_line(RETRY_TEXT.format(wait=wait, n=attempt, total=ATTEMPTS - 1))
-            time.sleep(wait)
+            for _ in range(wait):
+                if cancelled():
+                    raise Cancelled()
+                time.sleep(1)
     else:
         raise RuntimeError("The map could not be rendered:\n" + "\n".join(tail))
     try:
