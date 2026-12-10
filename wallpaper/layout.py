@@ -60,13 +60,19 @@ MAX_KM = 24
 DEFAULT_KM = 12
 
 
-def fetch_distance(width, height, max_km=MAX_KM):
-    """Download radius (m) big enough for the widest zoom, so every zoom, theme and label choice reuses one download.
+FETCH_STEP_M = 500
 
-    Mirrors the radius create_map_poster.py derives from --distance and the poster's aspect ratio.
+
+def fetch_distance(width, height, km=MAX_KM):
+    """Whole-metre download radius that covers a zoom of `km`, rounded up to a 500 m step.
+
+    create_map_poster.py keys its download cache on the exact radius, so it has to be a stable integer: a float
+    that changes in the 6th decimal with the aspect ratio would never hit the cache. Passing the widest zoom
+    (the default) makes every zoom, theme and label choice reuse one download.
     """
     ratio = max(width, height) / min(width, height)
-    return round(max_km * 1000 * ratio / 4)
+    needed = km * 1000 * ratio / 4
+    return int(-(-needed // FETCH_STEP_M) * FETCH_STEP_M)
 
 
 def cache_key(parts):

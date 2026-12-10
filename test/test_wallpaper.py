@@ -56,10 +56,14 @@ class NamingTests(unittest.TestCase):
         for size, name in names.items():
             self.assertEqual(server.resolution_label(*size), name)
 
-    def test_fetch_distance_covers_the_widest_zoom_for_any_zoom(self):
-        # create_map_poster.py downloads long/short/4 times the radius; at the widest zoom this must match.
-        self.assertEqual(layout.fetch_distance(7040, 2520), round(layout.MAX_KM * 1000 * 7040 / 2520 / 4))
-        self.assertGreater(layout.fetch_distance(7040, 2520), layout.DEFAULT_KM * 1000 * 7040 / 2520 / 4)
+    def test_fetch_distance_is_a_stable_whole_number_that_covers_the_zoom(self):
+        d = layout.fetch_distance(7040, 2520)
+        self.assertIsInstance(d, int)
+        self.assertEqual(d % layout.FETCH_STEP_M, 0)
+        self.assertGreaterEqual(d, layout.MAX_KM * 1000 * 7040 / 2520 / 4)
+        # a tiny aspect change must not change the number, or the download cache would never be hit
+        self.assertEqual(d, layout.fetch_distance(7041, 2520))
+        self.assertLess(layout.fetch_distance(7040, 2520, 12), d)
 
 
 class CommandTests(unittest.TestCase):
@@ -84,6 +88,9 @@ class CommandTests(unittest.TestCase):
         a = render.command(self.settings(distance_m=6000), "x")
         b = render.command(self.settings(distance_m=20000), "x")
         self.assertEqual(a[a.index("--fetch-distance") + 1], b[b.index("--fetch-distance") + 1])
+
+    def test_no_buildings_download_for_wallpapers(self):
+        self.assertIn("--no-buildings", render.command(self.settings(), "x"))
 
     def test_output_name_depends_on_settings(self):
         self.assertNotEqual(self.settings().output(), self.settings(theme="noir").output())

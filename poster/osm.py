@@ -79,6 +79,57 @@ def _features_cache_key(point, dist, tags, name) -> str:
     return f"{name}_{lat}_{lon}_{dist}_{tag_str}"
 
 
+_overpass_choice = {}
+_overpass_failed = set()   # servers that answered the probe but failed a real query this run
+
+
+def ensure_overpass(timeout=15):
+    """
+    Point OSMnx at an Overpass server that really answers queries, once per run.
+
+    A server can answer /status with 200 and still refuse every query (overpass-api.de does that for banned
+    addresses), and some mirrors fail /status while their queries work. So the probe runs a tiny real query.
+    """
+    if _overpass_choice:
+        return _overpass_choice["url"]
+    main = ox.settings.overpass_url.rstrip("/")
+    candidates = [main] + [m for m in OVERPASS_MIRRORS if m.rstrip("/") != main]
+    for base in [b for b in candidates if b not in _overpass_failed]:
+        try:
+            r = requests.post(base + "/interpreter", timeout=timeout, headers={"User-Agent": "city_map_poster"},
+                              data={"data": "[out:json][timeout:10];way[highway](48.855,2.351,48.858,2.354);out count;"})
+            # Paris must have roads: an empty answer means a regional or broken server
+            ok = r.status_code == 200 and int(r.json()["elements"][0]["tags"]["total"]) > 0
+        except (requests.RequestException, ValueError, KeyError, IndexError):
+            ok = False
+        if ok:
+            if base != main:
+                print(f"  ↪ Overpass: {main} refuses queries, using the mirror {base}")
+            ox.settings.overpass_url = base
+            # The /status page some mirrors serve is broken; OSMnx would otherwise stop on it.
+            ox.settings.overpass_rate_limit = base == main
+            _overpass_choice["url"] = base
+            return base
+        print(f"  ↪ Overpass: {base} does not answer queries")
+    _overpass_choice["url"] = main
+    return main
+
+
+def _call_overpass(fetch):
+    """Run a OSMnx download; when the chosen server fails it, mark it bad and retry on the next one."""
+    error = None
+    for _ in range(len(OVERPASS_MIRRORS) + 1):
+        url = ensure_overpass()
+        try:
+            return fetch()
+        except Exception as exc:
+            error = exc
+            _overpass_failed.add(url)
+            _overpass_choice.clear()
+            print(f"  ↪ Overpass: {url} failed this query ({str(exc)[:90]})")
+    raise error
+
+
 def fetch_graph(point, dist) -> MultiDiGraph | None:
     """
     Fetch street network graph from OpenStreetMap.
@@ -101,7 +152,8 @@ def fetch_graph(point, dist) -> MultiDiGraph | None:
         return cast(MultiDiGraph, cached)
 
     try:
-        g = ox.graph_from_point(point, dist=dist, dist_type='bbox', network_type='all', truncate_by_edge=True)
+        g = _call_overpass(lambda: ox.graph_from_point(point, dist=dist, dist_type='bbox', network_type='all',
+                                                       truncate_by_edge=True))
         # Rate limit between requests
         time.sleep(0.5)
         try:
@@ -137,7 +189,7 @@ def fetch_features(point, dist, tags, name) -> GeoDataFrame | None:
         return cast(GeoDataFrame, cached)
 
     try:
-        data = ox.features_from_point(point, tags=tags, dist=dist)
+        data = _call_overpass(lambda: ox.features_from_point(point, tags=tags, dist=dist))
         # Rate limit between requests
         time.sleep(0.3)
         try:

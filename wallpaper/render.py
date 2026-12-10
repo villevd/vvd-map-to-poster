@@ -41,7 +41,7 @@ class Settings:
 
     def key(self):
         return layout.cache_key([self.city, self.country, self.lat, self.lon, self.theme, self.distance_m,
-                                 self.labels, self.width, self.height])
+                                 self.labels, self.width, self.height, "no-buildings"])
 
     def output(self):
         return OUT_DIR / f"wallpaper_{self.key()}.png"
@@ -69,8 +69,10 @@ def command(settings, stem, wide=True):
            "-c", settings.city, "-C", settings.country,
            "-t", settings.theme, "-d", str(settings.distance_m),
            "-W", str(w_in), "-H", str(h_in), "-f", "png", "--output-name", stem, "--no-gradient"]
-    if wide:   # one big download shared by every zoom; the last tries skip it, a smaller area is easier on the server
-        cmd += ["--fetch-distance", str(layout.fetch_distance(settings.width, settings.height))]
+    # Wide: one big download shared by every zoom. The last tries use just this zoom's area, which is easier on a busy
+    # server. Either way the radius is a whole number so the download cache is hit again next time.
+    km = layout.MAX_KM if wide else settings.distance_m / 1000
+    cmd += ["--fetch-distance", str(layout.fetch_distance(settings.width, settings.height, km)), "--no-buildings"]
     if settings.lat.strip() and settings.lon.strip():
         cmd += ["-lat", settings.lat.strip(), "-long", settings.lon.strip()]
     if not settings.labels:

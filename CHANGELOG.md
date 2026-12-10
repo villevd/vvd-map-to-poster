@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## 2026-12-10
+- Map downloads no longer get stuck when the main OpenStreetMap server refuses your address: the poster tool tests the
+  servers with a real query and switches to one that works. The wallpaper maker downloads one wide area once, so
+  changing the zoom, theme or city name afterwards takes a few seconds. Wallpapers no longer draw individual buildings.
+  fr: Les téléchargements de cartes ne restent plus bloqués quand le serveur principal d’OpenStreetMap refuse votre
+  adresse : l’outil teste les serveurs avec une vraie requête et passe à un qui fonctionne. Le fond d’écran télécharge
+  une seule grande zone, donc changer le zoom, le thème ou le nom de la ville prend ensuite quelques secondes. Les
+  fonds d’écran ne dessinent plus les bâtiments un à un.
 - New wallpaper maker (`launch_wallpaper.bat`): detects your screens and how they are arranged, shows the map over
   them, and sets one map spanning all of them as your desktop background in one click. It can put your old
   wallpaper back.

@@ -25,4 +25,5 @@ OVERPASS_MIRRORS = (
     "https://overpass-api.de/api",
     "https://overpass.kumi.systems/api",
     "https://overpass.private.coffee/api",
+    "https://maps.mail.ru/osm/tools/overpass/api",
 )

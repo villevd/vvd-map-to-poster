@@ -37,6 +37,14 @@ Added to `CHANGELOG.md` under 2026-12-10.
 - Non-screen areas darkened; labels show HD, Full HD, QHD, 4K UHD.
 - Open: the first wide download can fail when Overpass is busy; render then retries and finally falls back to a small area.
 
+## Third pass: caching
+- Cause 1: overpass-api.de now answers this address with "permanently banned" (HTTP 200 on /status), so every download failed.
+  `poster/osm.py` now probes servers with a real Paris query, skips ones that refuse, adds maps.mail.ru, and moves to the next
+  server when one fails a query. kumi.systems and private.coffee were down (broken database) on 2026-12-10.
+- Cause 2: cache keys used a float radius that changed with the poster aspect; the wallpaper now passes a whole-metre radius.
+- Result: first wide download 265 s, then another theme and another zoom 4 s each. Wallpapers skip buildings (`--no-buildings`).
+- Note: `cache/` is 15 GB (OSMnx HTTP cache JSON); safe to delete the `*.json` files if space matters.
+
 ## Retro
 - **Duration:** about 45 min, most of it waiting on the map server
 - **Verified how:** unit tests (geometry, command), screen detection on the real 4 screens, one real render at 7040 x 2520 (posters/wallpapers/desktop), window screenshot with the preview
