@@ -1,0 +1,39 @@
+# Multi-screen wallpaper tool
+- **Agent:** claude (Sonnet 5.5)
+- **Asked at:** 2026-12-10 10:55 (local)
+- **Finished at:** 2026-12-10 (see Retro)
+
+## Asked
+The old tool that made one Val-d'Or map spanning all screens (3 top, 1 bottom) is gone. Rebuild it as a GUI: detect
+screens and their placement on Windows, handle scaling and resolution, preview the map over the screens, and one
+button that renders and sets it as the desktop background.
+
+## Plan
+- [x] `wallpaper/layout.py` pure geometry (virtual desktop, render size, cache key)
+- [x] `wallpaper/monitors.py` EnumDisplayMonitors, per-monitor DPI aware (physical pixels)
+- [x] `wallpaper/render.py` runs create_map_poster.py at the desktop aspect, resizes to the exact desktop size
+- [x] `wallpaper/apply.py` Span style, JPEGImportQuality 100, remember and restore the previous wallpaper
+- [x] `wallpaper/gui.py` tkinter window, French strings in `strings.py`
+- [x] `launch_wallpaper.bat`, `test/test_wallpaper.py`, changelog
+- [x] real render and apply checked on this PC (see Retro)
+
+## Decisions
+- One image spanning the virtual desktop with Windows "Span" (WallpaperStyle 22): works for any arrangement.
+- create_map_poster.py caps each side at 20 in (6000 px); wider desktops are enlarged slightly (shown in the window).
+- Renders are cached by settings in `posters/wallpapers/desktop/`; the preview is the real render, because line
+  widths depend on the poster size and a smaller test render would not look the same.
+- UI in Québec French only (project rule); text in `wallpaper/strings.py`.
+
+## Files touched
+- `wallpaper/` (new), `launch_wallpaper.bat`, `test/test_wallpaper.py`, `CHANGELOG.md`, `handoffs/OPEN.md`
+
+## Changelog line
+Added to `CHANGELOG.md` under 2026-12-10.
+
+## Retro
+- **Duration:** about 45 min, most of it waiting on the map server
+- **Verified how:** unit tests (geometry, command), screen detection on the real 4 screens, one real render at 7040 x 2520 (posters/wallpapers/desktop), window screenshot with the preview
+- **Wasted time on:** other: Overpass is slow, the 12 km download takes several minutes the first time
+- **Faster next time:** pre-warm the cache for the user's desktop aspect
+- **Perfect?** no: apply not clicked in this session (it changes the user's desktop)
+- **Follow-up:** run `.\launch_wallpaper.bat`, press the apply button

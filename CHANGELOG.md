@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## 2026-12-10
+- New wallpaper maker (`launch_wallpaper.bat`): detects your screens and how they are arranged, shows the map over
+  them, and sets one map spanning all of them as your desktop background in one click. It can put your old
+  wallpaper back.
+  fr: Nouvel outil de fond d’écran (`launch_wallpaper.bat`) : il détecte vos écrans et leur disposition, montre la
+  carte par-dessus, et applique en un clic une seule carte étalée sur tous les écrans. Il peut remettre l’ancien fond.
 - The README is redesigned with screenshots of the 3D studio and posters in several themes; the old example images
   no longer exist, so they are replaced.
 
