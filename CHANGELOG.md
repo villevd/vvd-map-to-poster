@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no longer exist, so they are replaced.
 
 ## 2026-12-11
+- The model panel no longer logs a 404 for maps without detected cars; the Tests page shows screenshots from a new browser smoke test.
+  fr: Le panneau du modèle ne journalise plus de 404 pour les cartes sans voitures détectées; la page Tests affiche les captures d’un nouveau test de fumée dans le navigateur.
 - The GUI has Settings (version, build time, live server log), Changelog, Tests and Brand pages, and a version tag in the panel footer.
   fr: L’interface a des pages Réglages (version, heure de construction, journal du serveur en direct), Journal des changements, Tests et Marque.
 - The library is a sortable, searchable table; the tab, open map, search and sort are in the URL so a refresh restores them.

@@ -434,10 +434,10 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/current":
             job = current_job()
             return self._json({"id": job.id if job else None})
-        if url.path == "/api/cars":            # the cars of one map (404 with an empty list when it has none)
+        if url.path == "/api/cars":            # the cars of one map ({"detected": false} when none yet)
             cars = cars_file(q.get("map", [""])[0])
             if cars is None:
-                return self._send(404, b'{"cars": []}', "application/json", {"Cache-Control": "no-store"})
+                return self._send(200, b'{"cars": [], "detected": false}', "application/json", {"Cache-Control": "no-store"})
             return self._send(200, cars.read_bytes(), "application/json", {"Cache-Control": "no-store"})
         if url.path == "/api/detect-cars":     # progress of the latest car detection
             job = CARS_JOB

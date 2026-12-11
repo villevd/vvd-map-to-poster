@@ -18,6 +18,7 @@ WEB_DIR = Path(__file__).resolve().parent / "web"
 PAGES_DIR = WEB_DIR / "pages"
 GUI_JS_DIR = WEB_DIR / "gui" / "js"
 CHANGELOG = buildinfo.REPO_DIR / "CHANGELOG.md"
+SMOKE_DIR = buildinfo.REPO_DIR / "logs" / "smoke"
 PAGES = ("settings", "brand", "changelog", "tests")
 ALIASES = {"/about": "settings", "/reglages": "settings", "/marque": "brand", "/journal": "changelog"}
 ASSETS = {                      # served at /assets/<name>
@@ -114,6 +115,16 @@ def handle_get(h, path: str, q: dict) -> bool:
             h._error(404, "Not found")
         else:
             h._send(200, asset[0].read_bytes(), asset[1], {"Cache-Control": "no-store"})
+        return True
+    if path.startswith("/smoke/"):
+        f = SMOKE_DIR / Path(path[len("/smoke/"):]).name
+        if f.suffix != ".png" or not f.is_file():
+            h._error(404, "Not found")
+        else:
+            h._send(200, f.read_bytes(), "image/png", {"Cache-Control": "no-store"})
+        return True
+    if path == "/api/smoke":
+        h._json({"shots": sorted(p.name for p in SMOKE_DIR.glob("*.png")) if SMOKE_DIR.is_dir() else []})
         return True
     if path in ("/api/version", "/api/health"):
         h._json({"status": "ok", **buildinfo.get(), "dependencies": {"git": bool(buildinfo._INFO["commit"] != "dev")}})

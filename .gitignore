@@ -49,4 +49,5 @@ carte-bundle.zip
 logs/app.log*
 logs/gui.pid
 logs/test-report.json
+logs/smoke/
 logs/wallpaper-window/

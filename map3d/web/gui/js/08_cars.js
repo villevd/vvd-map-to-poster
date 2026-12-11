@@ -10,7 +10,7 @@ async function refreshCars() {
   let n = null;
   try {
     const r = await fetch('/api/cars?map=' + encodeURIComponent(file), { cache: 'no-store' });
-    if (r.ok) n = (await r.json()).cars.length;
+    if (r.ok) { const d = await r.json(); if (d.detected !== false) n = d.cars.length; }
   } catch (e) { /* no file yet: shown as none */ }
   if (file !== selected) return;                 // another model was opened meanwhile
   let st = { state: 'idle' };

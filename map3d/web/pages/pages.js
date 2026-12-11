@@ -13,7 +13,7 @@
       tests: 'Tests', ran: 'Exécutés', onCommit: 'sur le commit', passed: 'réussis', failed: 'échoués', skipped: 'ignorés', duration: 'Durée', rerun: 'Relancer les tests', running: 'Tests en cours',
       noReport: 'Aucun rapport pour le moment. Lancez les tests pour en créer un.', stale: 'Ce rapport date de', suites: 'Suites', suite: 'Suite', failures: 'Tests échoués', noFailures: 'Aucun test échoué.',
       known: 'Échecs connus', noKnown: 'Aucun échec connu.', test: 'Test', message: 'Message', status: 'État', ok: 'Réussi', ko: 'Échoué', skip: 'Ignoré', seconds: 'Durée (s)', rows: n => `${n} lignes`,
-      tSearch: 'Rechercher un test', ciRun: 'Voir l’exécution CI', smokes: 'Captures des tests de fumée', smokesNone: 'Pas encore de captures : les tests de fumée dans le navigateur ne sont pas encore en place.',
+      tSearch: 'Rechercher un test', ciRun: 'Voir l’exécution CI', smokes: 'Captures des tests de fumée', smokesNone: 'Pas encore de captures. Lancez : python -m pytest test/test_smoke_browser.py',
       brand: 'Guide de marque', brandLead: 'Généré à partir des vrais jetons de la feuille de style.', logo: 'Logo', download: 'Télécharger le SVG', colors: 'Couleurs', type: 'Typographie',
       spacing: 'Espacement et formes', components: 'Composants', voice: 'Ton et mots', voiceUse: 'À utiliser', voiceAvoid: 'À éviter', states: 'États',
       useWords: 'Phrases en minuscules avec une majuscule initiale, verbes d’action (« Générer le modèle »), courriel, fin de semaine, la Ville de Val-d’Or.',
@@ -33,7 +33,7 @@
       tests: 'Tests', ran: 'Ran', onCommit: 'on commit', passed: 'passed', failed: 'failed', skipped: 'skipped', duration: 'Duration', rerun: 'Run the tests again', running: 'Tests running',
       noReport: 'No report yet. Run the tests to create one.', stale: 'This report is from', suites: 'Suites', suite: 'Suite', failures: 'Failing tests', noFailures: 'No failing tests.',
       known: 'Known failures', noKnown: 'No known failures.', test: 'Test', message: 'Message', status: 'Status', ok: 'Passed', ko: 'Failed', skip: 'Skipped', seconds: 'Time (s)', rows: n => `${n} rows`,
-      tSearch: 'Search a test', ciRun: 'View the CI run', smokes: 'Smoke test screenshots', smokesNone: 'No screenshots yet: browser smoke tests are not in place.',
+      tSearch: 'Search a test', ciRun: 'View the CI run', smokes: 'Smoke test screenshots', smokesNone: 'No screenshots yet. Run: python -m pytest test/test_smoke_browser.py',
       brand: 'Brand guide', brandLead: 'Generated from the real tokens of the stylesheet.', logo: 'Logo', download: 'Download the SVG', colors: 'Colors', type: 'Typography',
       spacing: 'Spacing and shapes', components: 'Components', voice: 'Voice and words', voiceUse: 'Use', voiceAvoid: 'Avoid', states: 'States',
       useWords: 'Sentence case, action verbs ("Generate the model"), Québec French first, la Ville de Val-d’Or.',
@@ -167,7 +167,7 @@
           <h2>${esc(t().suites)}</h2><div id="suites"></div>
           <h2>${esc(t().failures)}</h2><div id="fails"></div>
           <h2>${esc(t().known)}</h2>${r.known_failures.length ? `<ul>${r.known_failures.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : `<p class="dim">${esc(t().noKnown)}</p>`}
-          <h2>${esc(t().smokes)}</h2><p class="dim">${esc(t().smokesNone)}</p>`
+          <h2>${esc(t().smokes)}</h2><div id="smoke"></div>`
           : `<div class="empty" style="margin-top:16px">${esc(t().noReport)}</div>`}</div>`;
       $('#rerun').onclick = async () => { try { await fetch('/api/tests/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (e) {}
         await load(); draw(); watch(); };
@@ -183,6 +183,9 @@
       if (r.failures.length) failTable = VTable($('#fails'), { id: 'tests-failures', rows: r.failures,
         labels: { search: t().tSearch, count: t().rows }, columns: [{ key: 'suite', label: t().suite, icon: icon.suite }, { key: 'name', label: t().test, icon: icon.name }, { key: 'message', label: t().message, icon: icon.message }] });
       else $('#fails').innerHTML = `<p class="dim"><span class="status ok">${esc(t().noFailures)}</span></p>`;
+      getJson('/api/smoke').then(d => {
+        $('#smoke').innerHTML = d.shots.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${d.shots.map(f => `<figure class="sw" style="margin:0"><a href="/smoke/${esc(f)}" target="_blank" rel="noopener"><img src="/smoke/${esc(f)}" alt="${esc(f.replace('.png', ''))}" loading="lazy" style="width:100%;display:block"></a><div>${esc(f.replace('.png', ''))}</div></figure>`).join('')}</div>` : `<p class="dim">${esc(t().smokesNone)}</p>`;
+      }).catch(() => {});
     };
     const watch = () => { clearTimeout(poll); if (!state.running) return; poll = setTimeout(async () => { await load(); draw(); watch(); }, 3000); };
     try { await load(); } catch (e) { main.innerHTML = `<h1>${esc(t().tests)}</h1>` + failBox(); $('#retry').onclick = tests; return; }
