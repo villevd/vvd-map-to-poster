@@ -28,5 +28,5 @@ Added under 2026-12-11.
 - **Verified how:** tests (173 passed); settings, changelog, tests, brand pages and library table looked at in the browser pane. Library table is cramped in the narrow panel; dark/light and phone width not checked.
 - **Wasted time on:** stale server (old process kept port 8790).
 - **Faster next time:** Playwright smoke test.
-- **Perfect?** no.
+- **Perfect?** no (library table now fits the panel, checked at desktop and phone width, light theme).
 - **Follow-up:** see OPEN.md.

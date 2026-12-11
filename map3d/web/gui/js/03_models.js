@@ -100,8 +100,8 @@ function renderLibrary() {
       none: 'No models yet. Build one in the Create tab.' },
     onState: s => syncUrl({ q: s.q, sort: s.sort[0] ? s.sort[0].key : '', dir: s.sort[0] && s.sort[0].dir === 'desc' ? 'desc' : '' }, false),
     columns: [
-      { key: 'city', label: 'Map', icon: '◈', render: m => `${m.extras.includes('png') ? `<img class="vt-thumb" loading="lazy" alt="" src="${assetUrl(m.file, 'png')}?v=${fileVer(m.file)}">` : ''}<b>${esc(m.city)}</b>` },
-      { key: 'theme', label: 'Theme', icon: '◐' },
+      { key: 'city', label: 'Map', icon: '◈', render: m => `${m.extras.includes('png') ? `<img class="vt-thumb" loading="lazy" alt="" src="${assetUrl(m.file, 'png')}?v=${fileVer(m.file)}">` : ''}<span class="vt-name"><b>${esc(m.city)}</b><small>${esc(m.theme)}</small></span>` },
+      { key: 'theme', label: 'Theme', icon: '◐', hidden: true },
       { key: 'mtime', label: 'Modified', type: 'number', icon: '◷', render: m => esc(timeAgo(m.mtime)) },
       { key: 'size_mb', label: 'Size (MB)', type: 'number', icon: '▥', total: true, fmt: v => Math.round(v * 10) / 10 },
       { key: 'files', label: 'Files', icon: '⇩', hidden: true, value: m => m.extras.join(' '),
