@@ -25,6 +25,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The README is redesigned with screenshots of the 3D studio and posters in several themes; the old example images
   no longer exist, so they are replaced.
 
+## 2026-12-11
+- The GUI has Settings (version, build time, live server log), Changelog, Tests and Brand pages, and a version tag in the panel footer.
+  fr: L’interface a des pages Réglages (version, heure de construction, journal du serveur en direct), Journal des changements, Tests et Marque.
+- The library is a sortable, searchable table; the tab, open map, search and sort are in the URL so a refresh restores them.
+  fr: La bibliothèque est un tableau triable et filtrable; l’onglet, la carte ouverte, la recherche et le tri sont dans l’adresse.
+- A banner offers a refresh when a new version is served; an overlay shows when the server is unreachable.
+  fr: Une bannière propose de rafraîchir quand une nouvelle version est servie; un message s’affiche si le serveur est injoignable.
+- The server fails with a clear message (naming the process) when its port is taken, instead of picking another one.
+  fr: Le serveur échoue avec un message clair (nom du processus) quand son port est pris, au lieu d’en choisir un autre.
+- Server log file (logs/app.log), crash report at next start, OpenAPI docs at /docs, and a Québec French README.
+  fr: Fichier journal, rapport de plantage au démarrage suivant, docs OpenAPI sur /docs et README en français du Québec.
+
 ## 2026-12-09
 - Labels in the GUI, the viewer and the game no longer use ALL CAPS.
 

@@ -18,3 +18,4 @@
 .vt tbody tr.vt-row { cursor:pointer; } .vt tbody tr.vt-row:hover td { background:color-mix(in srgb, var(--accent) 8%, transparent); } .vt tbody tr.sel td { background:color-mix(in srgb, var(--accent) 16%, transparent); } .vt tbody tr.sel td:first-child { box-shadow:inset 3px 0 0 var(--accent); }
 .vt-thumb { width:28px; height:28px; border-radius:6px; object-fit:cover; vertical-align:middle; margin-right:8px; background:var(--bg); border:1px solid var(--line); }
 .vt a { color:var(--accent); }
+.vt th, .vt td { white-space:nowrap; } .vt td b { overflow:hidden; text-overflow:ellipsis; }

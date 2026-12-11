@@ -44,3 +44,9 @@ carte-bundle.zip
 
 # tokenade — legacy per-project embedding model cache (now global)
 .fastembed_cache/
+
+# runtime logs and reports written by the app
+logs/app.log*
+logs/gui.pid
+logs/test-report.json
+logs/wallpaper-window/
