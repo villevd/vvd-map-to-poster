@@ -84,5 +84,31 @@ class Logs(unittest.TestCase):
         self.assertEqual(logging_config.tail(out["next"])["lines"], [])
 
 
+class WriteVersion(unittest.TestCase):
+    def test_ci_environment_gives_run_link_and_buildinfo_reads_it(self):
+        import importlib.util
+        import json
+        script = Path(__file__).resolve().parent.parent / "scripts" / "write_version.py"
+        spec = importlib.util.spec_from_file_location("write_version", script)
+        wv = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(wv)
+        env = {"GITHUB_SERVER_URL": "https://github.com", "GITHUB_REPOSITORY": "o/r", "GITHUB_RUN_ID": "77",
+               "GITHUB_RUN_NUMBER": "12", "GITHUB_SHA": "abcdef1234567"}
+        info = wv.build_info(env)
+        self.assertEqual((info["commit"], info["run_number"]), ("abcdef1", 12))
+        self.assertEqual(info["run_url"], "https://github.com/o/r/actions/runs/77")
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "version.json"
+            f.write_text(json.dumps(info), encoding="utf-8")
+            old = buildinfo.VERSION_FILE
+            buildinfo.VERSION_FILE = f
+            try:
+                loaded = buildinfo._load()
+            finally:
+                buildinfo.VERSION_FILE = old
+        self.assertEqual(loaded["run_url"], info["run_url"])
+        self.assertEqual(loaded["version"], f"1.0.{info['build']}")
+
+
 if __name__ == "__main__":
     unittest.main()

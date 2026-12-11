@@ -28,6 +28,10 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # the build number is the commit count
+      - name: Write the build version
+        run: python3 scripts/write_version.py
       - name: Download the bundle
         env:
           GH_TOKEN: ${{ github.token }}
