@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-16
+- The 3D map is also available at alderoberge.com/carte.
+  fr: La carte 3D est aussi offerte à alderoberge.com/carte.
+
 ## 2026-12-10
 - Wallpaper maker: drag the map to move it and scroll the wheel to zoom around the pointer. The preview follows
   instantly and the real map is drawn a moment later. Double-click or "Recentrer" puts it back in the middle.
