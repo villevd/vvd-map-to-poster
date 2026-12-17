@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: pytest
+    # GitHub-hosted on purpose: this repository is public, and a self-hosted runner must never run code from a public repo.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the build number is the commit count
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest pyarrow
+      - name: Tests
+        run: python -m pytest -q
+      - name: openapi.json is current
+        run: |
+          python scripts/write_openapi.py
+          git diff --exit-code openapi.json

@@ -2,7 +2,8 @@
 (function () {
   const STR = {
     fr: {
-      app: 'Cartes 3D', nav: { map: 'Carte', settings: 'Réglages', changelog: 'Journal des changements', tests: 'Tests', brand: 'Marque' },
+      app: 'Cartes 3D', nav: { map: 'Carte', settings: 'Réglages', status: 'État du service', changelog: 'Journal des changements', tests: 'Tests', brand: 'Marque' },
+      statusPage: 'État du service', sServer: 'Serveur', sData: 'Données', sTests: 'Tests', sOk: 'En ligne', sDown: 'Hors ligne', sLatency: 'Temps de réponse', sModels: 'Cartes dans la bibliothèque', sThemes: 'Thèmes disponibles', sChecked: 'Vérifié', sNoReport: 'Aucun rapport de tests', sPublic: 'Carte publique', sRefresh: 'Actualisation toutes les 10 secondes',
       settings: 'Réglages', about: 'À propos', appearance: 'Apparence', logs: 'Journal du serveur',
       version: 'Version', built: 'Construite', commit: 'Commit', run: 'Exécution CI', runNone: 'Hors CI (construction locale)', uptime: 'En marche depuis',
       changelogLink: 'Journal des changements', brandLink: 'Guide de marque', testsLink: 'Rapport de tests', health: 'État du serveur',
@@ -22,7 +23,8 @@
       loadFail: 'Impossible de charger les données.', retry: 'Réessayer', copyLink: 'Copier le lien', copied: 'Lien copié',
     },
     en: {
-      app: '3D Maps', nav: { map: 'Map', settings: 'Settings', changelog: 'Changelog', tests: 'Tests', brand: 'Brand' },
+      app: '3D Maps', nav: { map: 'Map', settings: 'Settings', status: 'Status', changelog: 'Changelog', tests: 'Tests', brand: 'Brand' },
+      statusPage: 'Status', sServer: 'Server', sData: 'Data', sTests: 'Tests', sOk: 'Online', sDown: 'Offline', sLatency: 'Response time', sModels: 'Maps in the library', sThemes: 'Themes available', sChecked: 'Checked', sNoReport: 'No test report', sPublic: 'Public map', sRefresh: 'Refreshes every 10 seconds',
       settings: 'Settings', about: 'About', appearance: 'Appearance', logs: 'Server log',
       version: 'Version', built: 'Built', commit: 'Commit', run: 'CI run', runNone: 'Not from CI (local build)', uptime: 'Running for',
       changelogLink: 'Changelog', brandLink: 'Brand guide', testsLink: 'Test report', health: 'Server health',
@@ -67,65 +69,13 @@
   const failBox = (retry) => `<div class="err-box" role="alert">${esc(t().loadFail)} <button type="button" id="retry">${esc(t().retry)}</button></div>`;
 
   function chrome() {
-    document.documentElement.lang = lang; document.title = (page === 'settings' ? t().settings : t()[page]) + ' · ' + t().app;
-    const nav = $('#nav'), links = [['/', t().nav.map, 'map'], ['/settings', t().nav.settings, 'settings'], ['/changelog', t().nav.changelog, 'changelog'], ['/tests', t().nav.tests, 'tests'], ['/brand', t().nav.brand, 'brand']];
+    document.documentElement.lang = lang; document.title = (page === 'settings' ? t().settings : page === 'status' ? t().statusPage : t()[page]) + ' · ' + t().app;
+    const nav = $('#nav'), links = [['/', t().nav.map, 'map'], ['/settings', t().nav.settings, 'settings'], ['/status', t().nav.status, 'status'], ['/changelog', t().nav.changelog, 'changelog'], ['/tests', t().nav.tests, 'tests'], ['/brand', t().nav.brand, 'brand']];
     nav.innerHTML = links.map(([h, l, k]) => `<a href="${h}" ${k === page ? 'aria-current="page"' : ''}>${esc(l)}</a>`).join('');
     $('[data-i="app"]').textContent = t().app;
   }
 
-  // ---------------------------------------------------------------- settings
-  async function settings() {
-    const sections = ['about', 'appearance', 'logs'];
-    let sec = params().section; if (!sections.includes(sec)) sec = 'about';
-    let logSeq = 0, timer = null;
-    const draw = async () => {
-      clearTimeout(timer);
-      main.innerHTML = `<h1>${esc(t().settings)}</h1>
-        <div class="tabs" role="tablist">${sections.map(s => `<button role="tab" type="button" data-s="${s}" aria-selected="${s === sec}">${esc(t()[s])}</button>`).join('')}</div><div id="sec"></div>`;
-      main.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { sec = b.dataset.s; setParams({ section: sec === 'about' ? '' : sec }, true); draw(); }; });
-      const box = $('#sec');
-      if (sec === 'about') {
-        try {
-          const v = await getJson('/api/version');
-          box.innerHTML = `<div class="card"><dl class="kv">
-            <dt>${esc(t().version)}</dt><dd><b>v${esc(v.version)}</b></dd>
-            <dt>${esc(t().built)}</dt><dd>${esc(fmtDate(v.built_at))} <span class="dim">(${esc(ago(v.built_at))})</span></dd>
-            <dt>${esc(t().commit)}</dt><dd>${v.commit_url ? `<a href="${esc(v.commit_url)}" target="_blank" rel="noopener">${esc(v.commit)}</a>` : esc(v.commit)}</dd>
-            <dt>${esc(t().run)}</dt><dd>${v.run_url ? `<a href="${esc(v.run_url)}" target="_blank" rel="noopener">#${esc(v.run_number)}</a>` : `<span class="dim">${esc(t().runNone)}</span>`}</dd>
-            <dt>${esc(t().uptime)}</dt><dd>${esc(dur(v.uptime_s))}</dd>
-            <dt>${esc(t().health)}</dt><dd><span class="status ok">OK</span> <a href="/api/health">/api/health</a></dd></dl></div>
-            <p class="row"><a href="/changelog">${esc(t().changelogLink)}</a> <a href="/tests">${esc(t().testsLink)}</a> <a href="/brand">${esc(t().brandLink)}</a></p>`;
-        } catch (e) { box.innerHTML = failBox(); $('#retry').onclick = draw; }
-      } else if (sec === 'appearance') {
-        const cur = store.get('map3d-ui-theme', 'auto');
-        box.innerHTML = `<div class="card"><h3>${esc(t().theme)}</h3><div class="row" role="radiogroup" aria-label="${esc(t().theme)}">
-          ${['light', 'dark', 'auto'].map(k => `<label><input type="radio" name="th" value="${k}" ${cur === k ? 'checked' : ''}> ${esc(t()[k])}</label>`).join('')}</div>
-          <h3>${esc(t().language)}</h3><div class="row" role="radiogroup" aria-label="${esc(t().language)}">
-          ${[['fr', 'Français'], ['en', 'English']].map(([k, l]) => `<label><input type="radio" name="lg" value="${k}" ${lang === k ? 'checked' : ''}> ${l}</label>`).join('')}</div></div>`;
-        box.querySelectorAll('[name="th"]').forEach(r => { r.onchange = () => { store.set('map3d-ui-theme', r.value);
-          if (r.value === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = r.value; }; });
-        box.querySelectorAll('[name="lg"]').forEach(r => { r.onchange = () => { lang = r.value; store.set('map3d-lang', lang); chrome(); draw(); }; });
-      } else {
-        box.innerHTML = `<p class="dim">${esc(t().logsHint)}</p><div class="log" id="log" role="log" aria-live="off"></div>`;
-        const el = $('#log'); let first = true;
-        const pump = async () => {
-          try {
-            const d = await getJson('/api/logs?since=' + logSeq);
-            if (d.lines.length) {
-              const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 20;
-              el.insertAdjacentHTML('beforeend', d.lines.map(l => `<div class="${esc(l.level)}">${esc(l.line)}</div>`).join(''));
-              logSeq = d.next; if (atEnd || first) el.scrollTop = el.scrollHeight;
-            } else if (first) el.innerHTML = `<span class="dim">${esc(t().logsEmpty)}</span>`;
-            first = false;
-          } catch (e) {}
-          timer = setTimeout(pump, 2000);
-        };
-        pump();
-      }
-    };
-    window.addEventListener('popstate', () => { const s = params().section; sec = sections.includes(s) ? s : 'about'; draw(); });
-    draw();
-  }
+  // Settings and status live in settings.js and status.js (registered on window.mapPages).
 
   // ---------------------------------------------------------------- changelog
   async function changelog() {
@@ -216,6 +166,9 @@
       <h2>${esc(t().voice)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"><div class="card"><h3>${esc(t().voiceUse)}</h3>${esc(t().useWords)}</div><div class="card"><h3>${esc(t().voiceAvoid)}</h3>${esc(t().avoidWords)}</div></div>`;
   }
 
+  const ctx = { main, $, esc, t, params, setParams, getJson, fmtDate, ago, dur, failBox, store, chrome,
+    lang: () => lang, setLang: v => { lang = v; store.set('map3d-lang', lang); } };
+  const views = window.mapPages || {};
   chrome();
-  ({ settings, changelog, tests, brand }[page] || (() => {}))();
+  ({ settings: () => views.settings(ctx), status: () => views.status(ctx), changelog, tests, brand }[page] || (() => {}))();
 })();

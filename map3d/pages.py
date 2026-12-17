@@ -1,5 +1,5 @@
 """
-The standard pages of the GUI (/settings, /brand, /changelog, /tests) and the JSON they read.
+The standard pages of the GUI (/settings, /status, /brand, /changelog, /tests) and the JSON they read.
 
 The pages are one shell (``web/pages/page.html``) filled in by ``pages.js`` from these endpoints, so what they show
 always comes from the real data: ``buildinfo`` for the version, ``CHANGELOG.md``, the generated test report and the
@@ -19,13 +19,15 @@ PAGES_DIR = WEB_DIR / "pages"
 GUI_JS_DIR = WEB_DIR / "gui" / "js"
 CHANGELOG = buildinfo.REPO_DIR / "CHANGELOG.md"
 SMOKE_DIR = buildinfo.REPO_DIR / "logs" / "smoke"
-PAGES = ("settings", "brand", "changelog", "tests")
+PAGES = ("settings", "status", "brand", "changelog", "tests")
 ALIASES = {"/about": "settings", "/reglages": "settings", "/marque": "brand", "/journal": "changelog"}
 ASSETS = {                      # served at /assets/<name>
     "pages.css": (PAGES_DIR / "pages.css", "text/css; charset=utf-8"),
     "pages.js": (PAGES_DIR / "pages.js", "text/javascript; charset=utf-8"),
     "table.css": (PAGES_DIR / "table.css", "text/css; charset=utf-8"),
     "table.js": (PAGES_DIR / "table.js", "text/javascript; charset=utf-8"),
+    "settings.js": (PAGES_DIR / "settings.js", "text/javascript; charset=utf-8"),
+    "status.js": (PAGES_DIR / "status.js", "text/javascript; charset=utf-8"),
     "diag.js": (GUI_JS_DIR / "00a_diag.js", "text/javascript; charset=utf-8"),
 }
 DATE_RE = re.compile(r"^##\s+(?P<date>\d{4}-\d{2}-\d{2})\s*$")

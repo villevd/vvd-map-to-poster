@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-17
+- New status page at /status: server response time, version, maps in the library and the latest test result. Settings now lives in its own script.
+  fr: Nouvelle page d'état à /status : temps de réponse du serveur, version, cartes de la bibliothèque et dernier résultat des tests. Les réglages ont maintenant leur propre script.
+- The French README mirrors the English one section by section, and openapi.json describes the kiosk API.
+  fr: Le README français suit le README anglais section par section, et openapi.json décrit l'API de la borne.
+
 ## 2026-12-16
 - The 3D map is also available at alderoberge.com/carte.
   fr: La carte 3D est aussi offerte à alderoberge.com/carte.

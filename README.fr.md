@@ -1,329 +1,192 @@
-🇫🇷 Français · [🇬🇧 English](README.md)
+<div align="center">
 
-# Générateur d’affiches de cartes de villes
+# 🗺️ VVD Map to Poster
 
-> **Note :** Ceci est une fourche du projet original [maptoposter](https://github.com/originalankur/maptoposter), maintenue spécialement pour générer des affiches de cartes et des fonds d’écran multi-écrans de Val-d'Or, Québec.
+**Transformez n’importe quelle ville en affiche, en fond d’écran ou en modèle 3D que vous pouvez survoler.**
 
-Générez de belles affiches de cartes minimalistes pour n’importe quelle ville du monde.
+Conçu pour la [Ville de Val-d’Or](https://villevd.ca), Québec. Fonctionne pour toutes les villes du monde.
 
-<img src="posters/old/singapore_neon_cyberpunk_20260118_153328.png" width="250">
-<img src="posters/old/dubai_midnight_blue_20260118_140807.png" width="250">
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Données : OpenStreetMap](https://img.shields.io/badge/donn%C3%A9es-OpenStreetMap-7EBC6F?logo=openstreetmap&logoColor=white)](https://www.openstreetmap.org)
+[![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+[![Carte 3D en ligne](https://img.shields.io/badge/carte%203D-villevd.ca%2Fcarte-E3B341)](https://villevd.ca/carte)
 
-## Exemples
+<img src="docs/images/themes.jpg" alt="Val-d’Or en six thèmes : noir, bleu minuit, plan technique, coucher de soleil, forêt et encre japonaise" width="880">
 
-| Pays         | Ville          | Thème           | Affiche |
-|:------------:|:--------------:|:---------------:|:------:|
-| USA          | San Francisco  | sunset          | <img src="posters/old/san_francisco_sunset_20260118_144726.png" width="250"> |
-| Spain        | Barcelona      | warm_beige      | <img src="posters/old/barcelona_warm_beige_20260118_140048.png" width="250"> |
-| Italy        | Venice         | blueprint       | <img src="posters/old/venice_blueprint_20260118_140505.png" width="250"> |
-| Japan        | Tokyo          | japanese_ink    | <img src="posters/old/tokyo_japanese_ink_20260118_142446.png" width="250"> |
-| India        | Mumbai         | contrast_zones  | <img src="posters/old/mumbai_contrast_zones_20260118_145843.png" width="250"> |
-| Morocco      | Marrakech      | terracotta      | <img src="posters/old/marrakech_terracotta_20260118_143253.png" width="250"> |
-| Singapore    | Singapore      | neon_cyberpunk  | <img src="posters/old/singapore_neon_cyberpunk_20260118_153328.png" width="250"> |
-| Australia    | Melbourne      | forest          | <img src="posters/old/melbourne_forest_20260118_153446.png" width="250"> |
-| UAE          | Dubai          | midnight_blue   | <img src="posters/old/dubai_midnight_blue_20260118_140807.png" width="250"> |
-| USA          | Seattle        | emerald         | <img src="posters/old/seattle_emerald_20260124_162244.png" width="250"> |
+<sub>Une ville, six des 21 thèmes. Chaque affiche ci-dessus a été produite avec une seule commande.</sub>
 
-## Installation
+</div>
 
-### Avec uv (recommandé)
+> Ceci est une fourche de [originalankur/maptoposter](https://github.com/originalankur/maptoposter). Elle ajoute un moteur 3D complet,
+> un studio où tout se fait à la souris, des fonds d’écran multi-écrans et la carte 3D publique de Val-d’Or.
 
-Assurez-vous que [uv](https://docs.astral.sh/uv/) est installé. Lancer le script en le faisant précéder de `uv run` crée et gère automatiquement un environnement virtuel.
+## Table des matières
+
+[Ce que vous obtenez](#ce-que-vous-obtenez) · [Démarrage rapide](#démarrage-rapide) · [Studio 3D](#studio-3d) · [Affiches](#affiches) ·
+[Thèmes](#thèmes) · [Référence de la ligne de commande](#référence-de-la-ligne-de-commande) · [Modèles de villes en 3D](#modèles-de-villes-en-3d---3d) ·
+[Publication](#publier-la-carte-3d) · [Guide du bidouilleur](#guide-du-bidouilleur)
+
+## Ce que vous obtenez
+
+| | |
+|---|---|
+| 🖼️ **Affiches** | Affiches de cartes minimalistes, prêtes à imprimer, en 21 thèmes, jusqu’à 20 x 20 pouces, dans toutes les langues et tous les alphabets. |
+| 🏙️ **Modèles 3D de villes** | Vrai relief, bâtiments extrudés avec toits en pente, ponts, eau, parcs, forêts et arbres sur un socle. |
+| 🎛️ **Studio 3D** | Une application locale : choisissez un lieu, un thème et un rayon, appuyez sur un bouton, puis survolez le résultat. Aucun terminal requis. |
+| 🚗 **Ville vivante** | Les voitures respectent les feux et les carrefours giratoires, météo en direct, pluie et neige, jour et nuit selon le vrai soleil. |
+| 🖨️ **Exportation** | Affiche PNG, page HTML interactive, GLB en couleur (Blender, Quick Look) et STL prêt pour l’impression 3D. |
+| 🌐 **Données ouvertes seulement** | OpenStreetMap, Overture Maps et AWS Terrain Tiles. Gratuit, sans clé d’API. |
+
+## Démarrage rapide
+
+Sous Windows, double-cliquez sur ce dont vous avez besoin. Le premier lancement crée tout seul l’environnement Python.
+
+| Double-clic | Ce qui se passe |
+|---|---|
+| `launch_gui.bat` | Ouvre le **studio 3D** dans votre navigateur |
+| `launch.bat` | Demande une ville et un pays, puis produit une **affiche** |
+| `start_server.bat` | Démarre le serveur local utilisé par la borne |
+
+Vous préférez un terminal? Une seule commande produit une affiche :
 
 ```bash
-# First run will automatically install dependencies
-uv run ./create_map_poster.py --city "Paris" --country "France"
+uv run ./create_map_poster.py --city "Val-d'Or" --country "Canada" --theme terracotta
+```
 
-# Or sync dependencies explicitly first (using locked versions)
-uv sync --locked
+<details>
+<summary><b>Installer avec uv, ou avec pip et venv</b></summary>
+
+Avec [uv](https://docs.astral.sh/uv/) (recommandé), préfixer la commande par `uv run` crée et gère l’environnement virtuel :
+
+```bash
+uv sync --locked          # facultatif : installer d'abord les versions verrouillées
 uv run ./create_map_poster.py --city "Paris" --country "France"
 ```
 
-### Avec pip + venv
+Avec pip :
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+source .venv/bin/activate  # Sous Windows : .venv\Scripts\activate
 pip install -r requirements.txt
+python create_map_poster.py --city "Paris" --country "France"
 ```
 
-## Utilisation
+</details>
 
-### Générer une affiche
+## Studio 3D
 
-Si vous utilisez `uv` :
+Lancez `launch_gui.bat` (ou `python -m map3d.gui`). Choisissez une ville, un thème, un rayon et les couches voulues, appuyez
+sur le bouton doré, suivez la progression, et le modèle interactif s’ouvre juste à côté des commandes. Les modèles précédents sont conservés dans la
+**Bibliothèque** pour être rouverts instantanément, avec des liens de téléchargement pour le PNG, le GLB et le STL enregistrés à côté.
 
-```bash
-uv run ./create_map_poster.py --city <city> --country <country> [options]
-```
+<img src="docs/images/gui-3d.jpg" alt="Le studio 3D affichant Val-d’Or : les commandes à gauche, la ville en 3D inclinée à droite" width="880">
 
-Sinon (pip + venv) :
+<sub>Le studio 3D sur une zone de 3 x 3 km de Val-d’Or, thème terracotta.</sub>
 
-```bash
-python create_map_poster.py --city <city> --country <country> [options]
-```
+Il s’exécute uniquement sur votre propre machine (127.0.0.1, bibliothèque standard seulement) et appelle en dessous la même ligne de commande `--3d`.
 
-### Options obligatoires
+**Dans la visionneuse**
 
-| Option | Court | Description |
-|--------|-------|-------------|
-| `--city` | `-c` | Nom de la ville (utilisé pour le géocodage) |
-| `--country` | `-C` | Nom du pays (utilisé pour le géocodage) |
+- **Vrai soleil et ombres**, calculés d’après les coordonnées du modèle ainsi que la date et l’heure actuelles. Un curseur d’heure permet de prévisualiser d’autres moments de la journée.
+- **Circulation.** Voitures, petites voitures, camionnettes et camions roulent sur le vrai réseau routier et respectent les feux de
+  circulation et les panneaux d’arrêt cartographiés. Camions et camionnettes préfèrent les routes numérotées (la route 117 à Val-d’Or).
+  Les carrefours giratoires sont détectés et parcourus dans le bon sens.
+- **Météo.** Conditions en direct d’Open-Meteo (seules les coordonnées du modèle sont envoyées), ou réglez-la vous-même : dégagé, brouillard,
+  pluie légère ou forte, neige, poudrerie, orage, plus des curseurs de température, de nuages, de vent et d’intensité.
+- **Imagerie réelle** (facultatif) : sol satellite et vraies textures de bâtiments, chargés dans le navigateur lorsque vous les activez.
+- **Ctrl+G** : un petit jeu en monde ouvert dans la ville. Voir [docs/game.md](docs/game.md).
 
-### Options facultatives
+## Affiches
 
-| Option | Court | Description | Par défaut |
-|--------|-------|-------------|------------|
-| **Facultatif :** `--latitude` | `-lat` | Remplace la latitude du point central (à utiliser avec --longitude) | |
-| **Facultatif :** `--longitude` | `-long` | Remplace la longitude du point central (à utiliser avec --latitude) | |
-| **Facultatif :** `--country-label` | | Remplace le texte du pays affiché sur l’affiche | |
-| **Facultatif :** `--theme` | `-t` | Nom du thème | terracotta |
-| **Facultatif :** `--distance` | `-d` | Rayon de la carte en mètres | 18000 (1500 avec `--3d`) |
-| **Facultatif :** `--list-themes` | | Liste tous les thèmes disponibles | |
-| **Facultatif :** `--all-themes` | | Génère des affiches pour tous les thèmes disponibles | |
-| **Facultatif :** `--width` | `-W` | Largeur de l’image en pouces | 12 (max. : 20) |
-| **Facultatif :** `--height` | `-H` | Hauteur de l’image en pouces | 16 (max. : 20) |
-| **Facultatif :** `--output-name` | `-o` | Nom du fichier à enregistrer dans `posters/` (voir ci-dessous) | ville, thème et date |
+Tout ce qui suit concerne l’affiche plate classique, une commande chacune.
 
-`--output-name` prend un nom de fichier, pas un chemin. L’extension est ajoutée (`-o my_poster` et `-o my_poster.png` enregistrent
-tous deux `posters/my_poster.png`), `--all-themes` ajoute `_<theme>` au nom, et les fichiers existants ne sont jamais écrasés. Avec `--3d`,
-toutes les sorties partagent le même nom; l’interface graphique ne liste que les cartes portant le nom par défaut, alors gardez le nom par défaut pour les y ouvrir.
-
-### Prise en charge multilingue (i18n)
-
-Affichez les noms de ville et de pays dans votre langue avec des polices personnalisées de Google Fonts :
-
-| Option | Court | Description |
-|--------|-------|-------------|
-| `--display-city` | `-dc` | Nom d’affichage personnalisé pour la ville (p. ex. « 東京 ») |
-| `--display-country` | `-dC` | Nom d’affichage personnalisé pour le pays (p. ex. « 日本 ») |
-| `--font-family` | | Nom de la famille Google Fonts (p. ex. « Noto Sans JP ») |
-
-**Exemples :**
+<div align="center">
+<img src="docs/images/poster-terracotta.jpg" alt="Affiche de Val-d’Or dans le thème terracotta" width="440">
+</div>
 
 ```bash
-# Japanese
-python create_map_poster.py -c "Tokyo" -C "Japan" -dc "東京" -dC "日本" --font-family "Noto Sans JP"
-
-# Korean
-python create_map_poster.py -c "Seoul" -C "South Korea" -dc "서울" -dC "대한민국" --font-family "Noto Sans KR"
-
-# Arabic
-python create_map_poster.py -c "Dubai" -C "UAE" -dc "دبي" -dC "الإمارات" --font-family "Cairo"
-```
-
-**Note :** Les polices sont téléchargées automatiquement depuis Google Fonts et mises en cache localement dans `fonts/cache/`.
-
-### Guide des résolutions (300 DPI)
-
-Utilisez ces valeurs pour `-W` et `-H` afin de viser des résolutions précises :
-
-| Cible | Résolution (px) | Pouces (-W / -H) |
-|-------|-----------------|------------------|
-| **Publication Instagram** | 1080 x 1080 | 3.6 x 3.6 |
-| **Fond d’écran mobile** | 1080 x 1920 | 3.6 x 6.4 |
-| **Fond d’écran HD** | 1920 x 1080 | 6.4 x 3.6 |
-| **Fond d’écran 4K** | 3840 x 2160 | 12.8 x 7.2 |
-| **Impression A4** | 2480 x 3508 | 8.3 x 11.7 |
-
-### Exemples d’utilisation
-
-#### Exemples de base
-
-```bash
-# Simple usage with default theme
+# Thème par défaut
 python create_map_poster.py -c "Paris" -C "France"
 
-# With custom theme and distance
+# Un autre thème et un rayon plus serré
 python create_map_poster.py -c "New York" -C "USA" -t noir -d 12000
+
+# Tous les thèmes d'un coup
+python create_map_poster.py -c "Tokyo" -C "Japan" --all-themes
+
+# Choisir le nom du fichier (enregistre posters/paris_gift.png)
+python create_map_poster.py -c "Paris" -C "France" -o paris_gift
+
+# Fixer le centre exact
+python create_map_poster.py --city "New York" --country "USA" -lat 40.776676 -long -73.971321 -t noir
 ```
 
-#### Exemples multilingues (écritures non latines)
+### Toutes les langues
 
-Affichez les noms de ville dans leur écriture d’origine :
+Affichez les noms dans leur propre alphabet avec une police Google Fonts (téléchargée une fois, conservée dans `fonts/cache/`) :
 
 ```bash
-# Japanese
 python create_map_poster.py -c "Tokyo" -C "Japan" -dc "東京" -dC "日本" --font-family "Noto Sans JP" -t japanese_ink
-
-# Korean
 python create_map_poster.py -c "Seoul" -C "South Korea" -dc "서울" -dC "대한민국" --font-family "Noto Sans KR" -t midnight_blue
-
-# Thai
-python create_map_poster.py -c "Bangkok" -C "Thailand" -dc "กรุงเทพมหานคร" -dC "ประเทศไทย" --font-family "Noto Sans Thai" -t sunset
-
-# Arabic
 python create_map_poster.py -c "Dubai" -C "UAE" -dc "دبي" -dC "الإمارات" --font-family "Cairo" -t terracotta
-
-# Chinese (Simplified)
+python create_map_poster.py -c "Bangkok" -C "Thailand" -dc "กรุงเทพมหานคร" -dC "ประเทศไทย" --font-family "Noto Sans Thai" -t sunset
 python create_map_poster.py -c "Beijing" -C "China" -dc "北京" -dC "中国" --font-family "Noto Sans SC"
-
-# Khmer
 python create_map_poster.py -c "Phnom Penh" -C "Cambodia" -dc "ភ្នំពេញ" -dC "កម្ពុជា" --font-family "Noto Sans Khmer"
 ```
 
-#### Exemples avancés
+### Formats et fonds d’écran
 
-```bash
-# Iconic grid patterns
-python create_map_poster.py -c "New York" -C "USA" -t noir -d 12000           # Manhattan grid
-python create_map_poster.py -c "Barcelona" -C "Spain" -t warm_beige -d 8000   # Eixample district
+Utilisez `-W` et `-H` (en pouces, 300 DPI) pour atteindre une résolution cible :
 
-# Waterfront & canals
-python create_map_poster.py -c "Venice" -C "Italy" -t blueprint -d 4000       # Canal network
-python create_map_poster.py -c "Amsterdam" -C "Netherlands" -t ocean -d 6000  # Concentric canals
-python create_map_poster.py -c "Dubai" -C "UAE" -t midnight_blue -d 15000     # Palm & coastline
+| Cible | Pixels | `-W` x `-H` |
+|---|---|---|
+| Publication Instagram | 1080 x 1080 | 3,6 x 3,6 |
+| Fond d’écran mobile | 1080 x 1920 | 3,6 x 6,4 |
+| Fond d’écran HD | 1920 x 1080 | 6,4 x 3,6 |
+| Fond d’écran 4K | 3840 x 2160 | 12,8 x 7,2 |
+| Impression A4 | 2480 x 3508 | 8,3 x 11,7 |
 
-# Radial patterns
-python create_map_poster.py -c "Paris" -C "France" -t pastel_dream -d 10000   # Haussmann boulevards
-python create_map_poster.py -c "Moscow" -C "Russia" -t noir -d 12000          # Ring roads
+### Choisir un rayon
 
-# Organic old cities
-python create_map_poster.py -c "Tokyo" -C "Japan" -t japanese_ink -d 15000    # Dense organic streets
-python create_map_poster.py -c "Marrakech" -C "Morocco" -t terracotta -d 5000 # Medina maze
-python create_map_poster.py -c "Rome" -C "Italy" -t warm_beige -d 8000        # Ancient layout
+| Distance (`-d`, mètres) | Idéal pour |
+|---|---|
+| 4000 à 6000 | Petites villes denses (Venise, centre d’Amsterdam) |
+| 8000 à 12000 | Villes moyennes, un centre-ville ciblé (Paris, Barcelone) |
+| 15000 à 20000 | Grandes métropoles, la ville entière (Tokyo, Mumbai) |
 
-# Coastal cities
-python create_map_poster.py -c "San Francisco" -C "USA" -t sunset -d 10000    # Peninsula grid
-python create_map_poster.py -c "Sydney" -C "Australia" -t ocean -d 12000      # Harbor city
-python create_map_poster.py -c "Mumbai" -C "India" -t contrast_zones -d 18000 # Coastal peninsula
-
-# River cities
-python create_map_poster.py -c "London" -C "UK" -t noir -d 15000              # Thames curves
-python create_map_poster.py -c "Budapest" -C "Hungary" -t copper_patina -d 8000  # Danube split
-
-# Override center coordinates
-python create_map_poster.py --city "New York" --country "USA" -lat 40.776676 -long -73.971321 -t noir
-
-# List available themes
-python create_map_poster.py --list-themes
-
-# Generate posters for every theme
-python create_map_poster.py -c "Tokyo" -C "Japan" --all-themes
-
-# Choose the file name (saves posters/paris_gift.png)
-python create_map_poster.py -c "Paris" -C "France" -o paris_gift
-```
-
-### Modèles 3D de villes (`--3d`)
-
-Transformez n’importe quelle ville en modèle 3D : relief réel, bâtiments extrudés avec toits en pente, ponts, eau, parcs, forêts et
-arbres, sur un socle comme une maquette physique de la ville. Les mêmes thèmes, polices et typographies s’appliquent.
-
-```bash
-# Rendered poster + interactive viewer (default outputs)
-python create_map_poster.py -c "Val-d'Or" -C "Canada" -t terracotta --3d
-
-# Everything: poster, interactive viewer, colored GLB (Blender/Quick Look), print-ready STL
-python create_map_poster.py -c "Paris" -C "France" -t noir --3d -d 2000 --3d-outputs poster,html,glb,stl
-```
-
-| Option | Description | Par défaut |
-|--------|-------------|------------|
-| `--3d` | Construit un modèle 3D au lieu d’une affiche plate | |
-| `--3d-outputs` | Au choix : `poster` (image rendue), `html` (visionneuse interactive), `glb` (modèle en couleurs), `stl` (impression 3D) | `poster,html` |
-| `--azimuth` | Azimut de la caméra en degrés (180 = regarde vers le nord depuis le sud) | 225 |
-| `--elevation` | Angle de la caméra au-dessus de l’horizon en degrés | 45 |
-| `--exaggeration` | Exagération verticale du relief | 1.5 |
-| `--building-exaggeration` | Exagération verticale des bâtiments et des arbres | identique à `--exaggeration` |
-| `--zoom` | Recadre le modèle dans l’affiche rendue | 1 |
-| `--tiles` | Construit une grille de tuiles tiles x tiles pour une zone détaillée plus grande (1-7) | 1 |
-| `--print-size` | Largeur du modèle STL en millimètres | 200 |
-| `--no-trees`, `--no-terrain`, `--no-buildings`, `--no-railways` | Omet une couche | |
-| `--no-overture` | OpenStreetMap seulement | |
-
-**Zones plus grandes (`--tiles`).** `--tiles 3 -d 700` construit une grille de 3 x 3 tuiles de 1,4 km (une zone de 4,2 km) qui reste détaillée;
-`-d` est alors la demi-largeur d’*une* tuile. Les données et l’élévation sont récupérées une seule fois pour toute la zone, de sorte que les jonctions entre tuiles s’alignent.
-La visionneuse interactive reste fluide sur les grands modèles :
-
-| Technique | Ce qu’elle fait |
-|-----------|-----------------|
-| Niveau de détail | Chaque tuile est construite à trois niveaux (complet, moyen sans toits en pente ni petits bâtiments, lointain avec relief grossier et routes principales seulement); la visionneuse change de niveau selon la distance |
-| Imposteurs en panneaux | À moyenne distance, les arbres deviennent des cartes instanciées par le GPU qui font face à la caméra (2 triangles au lieu de 6 à 12) |
-| Chargement paresseux | Chaque tuile et chaque niveau sont décompressés et envoyés au GPU seulement au besoin, les plus proches d’abord; les tuiles cachées ne sont jamais chargées |
-| Brouillard et distance d’affichage | Un brouillard de distance et un curseur de distance de vue éliminent les tuiles trop éloignées pour compter |
-| Brouillard de guerre | Facultatif : seules les tuiles près de l’endroit exploré sont affichées, les autres restent des espaces réservés |
-| Qualité adaptative | Les ombres suivent la caméra; la résolution de rendu baisse puis remonte selon la fréquence d’images (panneau Performance) |
-
-Prévoyez des fichiers plus gros (environ 5 Mo par tuile) et une image d’affiche plus lente à produire (environ 45 s pour 3 x 3). Jusqu’à 7 x 7 est accepté; Overpass
-peut refuser de très grandes requêtes OpenStreetMap, auquel cas Overture Maps comble les trous.
-
-Un modèle 3D couvre beaucoup moins de terrain qu’une affiche plate : utilisez `-d 1000`-`2500` (le modèle est un carré de `2 x d` mètres).
-Les sorties sont enregistrées à côté des affiches sous le nom `{city}_{theme}_3d_{timestamp}.{png,html,glb,stl}`.
-
-### Interface graphique 3D
-
-Vous préférez cliquer plutôt que taper? Double-cliquez sur `launch_gui.bat` (ou exécutez `python -m map3d.gui`). Une page s’ouvre dans votre navigateur
-où vous choisissez une ville, un thème, un rayon et des couches, puis vous appuyez sur **Generate**, suivez la progression, et le modèle 3D interactif
-s’ouvre directement. Les modèles précédents sont listés pour pouvoir les rouvrir instantanément, avec des liens de téléchargement pour tout PNG / GLB /
-STL enregistré à côté. Elle ne fonctionne que sur votre propre machine (127.0.0.1, bibliothèque standard seulement) et appelle la même
-ligne de commande `--3d` en arrière-plan.
-
-**Circulation.** Voitures, petites voitures, camionnettes et camions roulent sur le vrai réseau routier et obéissent aux feux de circulation et aux panneaux d’arrêt cartographiés. Les camions et camionnettes sont beaucoup plus fréquents sur les routes principales numérotées (route 117 à Val-d'Or; modifiez `HEAVY_ROUTES` dans `map3d/traffic.py`), et les camions restent sur les routes principales. Les ronds-points sont détectés à partir de `junction=roundabout` d’OpenStreetMap ou à partir de boucles circulaires de route; les voitures y circulent à sens unique dans le sens antihoraire (horaire avec `right_hand=False`), lentement, et les voitures qui entrent cèdent le passage.
-
-**Pluie et neige.** La section Météo de la visionneuse comporte des interrupteurs Pluie et Neige, chacun avec un curseur d’intensité, ainsi qu’un curseur de vent. Les deux sont des systèmes de particules GPU : la position de chaque particule est calculée dans le shader à partir d’une uniforme de temps, de sorte que le processeur ne fait rien à chaque image, l’intensité correspond au nombre de particules dessinées, et le réglage de qualité et le contrôleur adaptatif de fréquence d’images les éclaircissent automatiquement. La neige se dépose aussi sur les toits, le sol et les arbres en proportion de son intensité. La vue réaliste alimente le même système avec la météo réelle.
-
-Vous pouvez aussi régler la météo vous-même : le sélecteur Conditions (dégagé, partiellement nuageux, couvert, brouillard, pluie légère ou forte, neige, blizzard, orage) ainsi que les curseurs de température, de couverture nuageuse, de pluie, de neige et de vent remplacent la météo en direct. Dans la vue réaliste, ils pilotent le ciel, les nuages, le brouillard, le couvert de neige et les particules (réglez la météo vous-même, ou choisissez *Live* pour revenir à la météo réelle).
-
-**Sources de données** (toutes gratuites, sans clé d’API; chaque source qui échoue est ignorée et les autres continuent) :
-
-| Source | Utilisée pour |
-|--------|---------------|
-| OpenStreetMap (via OSMnx) | Bâtiments avec `height` / `building:levels` / `roof:shape` / `building:part`, rues, ponts, eau, parcs, forêts, arbres, chemins de fer |
-| [Overture Maps](https://overturemaps.org) (facultatif : `pip install pyarrow`) | Empreintes de bâtiments supplémentaires (Microsoft / Google ML) et hauteurs, eau, couverture du sol, et le réseau routier complet quand OpenStreetMap est inaccessible |
-| AWS Terrain Tiles | Élévation : un mélange mondial de SRTM, NRCan CDEM, USGS 3DEP, EU-DEM et d’autres |
-
-Les bâtiments sans hauteur cartographiée en reçoivent une estimée d’après leur type et leur empreinte. Les thèmes fonctionnent tels quels; pour peaufiner
-l’apparence 3D, ajoutez des clés facultatives à un fichier JSON de thème : `ground`, `forest`, `tree`, `building_3d`, `frame`, `skirt`, `bridge`.
-La visionneuse interactive `.html` nécessite un accès à Internet (elle charge three.js depuis un CDN); elle offre l’orbite et le zoom, des ombres
-solaires en temps réel, des bascules de couches, l’exagération verticale et des commandes du soleil, ainsi qu’un bouton d’instantané PNG.
-La **vue réaliste** (case à cocher dans la visionneuse) règle le soleil, le ciel et la saison selon l’emplacement du modèle et la
-date et l’heure actuelles, affiche la météo actuelle d’Open-Meteo (seules les coordonnées du modèle sont envoyées), éclaire les fenêtres et
-les rues la nuit, et fait circuler des voitures sur les routes. Un curseur d’heure de la journée permet de prévisualiser d’autres heures.
-
-### Guide des distances
-
-| Distance | Idéale pour |
-|----------|-------------|
-| 4000-6000m | Petites villes ou villes denses (Venise, centre d’Amsterdam) |
-| 8000-12000m | Villes moyennes, centre-ville ciblé (Paris, Barcelone) |
-| 15000-20000m | Grandes métropoles, vue complète de la ville (Tokyo, Mumbai) |
+Des idées qui fonctionnent bien : grille de Manhattan `-t noir -d 12000`, canaux de Venise `-t blueprint -d 4000`, anneaux d’Amsterdam
+`-t ocean -d 6000`, médina de Marrakech `-t terracotta -d 5000`, la Tamise à Londres `-t noir -d 15000`.
 
 ## Thèmes
 
-17 thèmes disponibles dans le dossier `themes/` :
+Les 21 thèmes se trouvent dans `themes/`. Affichez-les avec `--list-themes`.
 
 | Thème | Style |
-|-------|-------|
-| `gradient_roads` | Ombrage en dégradé doux |
-| `contrast_zones` | Densité urbaine à fort contraste |
-| `noir` | Fond noir pur, routes blanches |
-| `midnight_blue` | Fond bleu marine avec routes dorées |
-| `blueprint` | Esthétique de plan d’architecte |
-| `neon_cyberpunk` | Sombre avec rose et cyan électriques |
-| `warm_beige` | Tons sépia d’époque |
-| `pastel_dream` | Pastels doux et atténués |
-| `japanese_ink` | Style minimaliste de lavis d’encre |
-| `emerald`      | Esthétique de vert foncé luxuriant |
+|---|---|
+| `noir` | Fond tout noir, routes blanches |
+| `midnight_blue` | Fond bleu marine, routes dorées |
+| `blueprint` | Plan d’architecte |
+| `neon_cyberpunk` | Sombre, avec du rose et du cyan électriques |
+| `warm_beige` | Tons sépia d’autrefois |
+| `pastel_dream` | Pastels doux et sourds |
+| `japanese_ink` | Lavis d’encre minimaliste |
+| `sage_ink` | Sauge et encre atténuées |
+| `gallery_mono` | Monochrome de galerie d’art |
+| `emerald` | Vert foncé luxuriant |
 | `forest` | Verts profonds et sauge |
 | `ocean` | Bleus et turquoises pour les villes côtières |
 | `terracotta` | Chaleur méditerranéenne |
-| `sunset` | Oranges et roses chauds |
-| `autumn` | Oranges brûlés et rouges de saison |
-| `copper_patina` | Esthétique du cuivre oxydé |
+| `warm_terracotta_cream` | Terracotta sur fond crème |
+| `sunset` | Orangés et roses chauds |
+| `autumn` | Orangés brûlés et rouges |
+| `copper_patina` | Cuivre oxydé |
 | `monochrome_blue` | Une seule famille de bleus |
+| `midnight_blue_contrast` | Bleu minuit, contraste plus élevé |
+| `contrast_zones` | Densité urbaine à fort contraste |
+| `gradient_roads` | Dégradé doux sur les routes |
 
-## Sortie
-
-Les affiches sont enregistrées dans le dossier `posters/` selon le format :
-
-```text
-{city}_{theme}_{YYYYMMDD_HHMMSS}.png
-```
-
-## Ajouter des thèmes personnalisés
-
-Créez un fichier JSON dans le dossier `themes/` :
+**Créez le vôtre.** Déposez un fichier JSON dans `themes/` :
 
 ```json
 {
@@ -343,36 +206,148 @@ Créez un fichier JSON dans le dossier `themes/` :
 }
 ```
 
+Pour le rendu 3D, ajoutez au besoin `ground`, `forest`, `tree`, `building_3d`, `frame`, `skirt`, `bridge`.
+
+## Référence de la ligne de commande
+
+Les affiches sont enregistrées dans `posters/` sous la forme `{ville}_{thème}_{AAAAMMJJ_HHMMSS}.png`.
+
+| Option | Court | Description | Défaut |
+|---|---|---|---|
+| `--city` | `-c` | Nom de la ville (sert au géocodage). **Obligatoire** | |
+| `--country` | `-C` | Nom du pays (sert au géocodage). **Obligatoire** | |
+| `--latitude` | `-lat` | Remplace la latitude du centre (à utiliser avec `--longitude`) | |
+| `--longitude` | `-long` | Remplace la longitude du centre (à utiliser avec `--latitude`) | |
+| `--country-label` | | Remplace le texte du pays sur l’affiche | |
+| `--theme` | `-t` | Nom du thème | terracotta |
+| `--distance` | `-d` | Rayon de la carte en mètres | 18000 (1500 avec `--3d`) |
+| `--list-themes` | | Liste tous les thèmes | |
+| `--all-themes` | | Produit une affiche pour chaque thème | |
+| `--width` | `-W` | Largeur en pouces | 12 (max. 20) |
+| `--height` | `-H` | Hauteur en pouces | 16 (max. 20) |
+| `--output-name` | `-o` | Nom du fichier à enregistrer dans `posters/` | ville, thème et date |
+| `--display-city` | `-dc` | Nom affiché pour la ville (p. ex. « 東京 ») | |
+| `--display-country` | `-dC` | Nom affiché pour le pays | |
+| `--font-family` | | Famille Google Fonts (p. ex. « Noto Sans JP ») | |
+
+`--output-name` attend un nom de fichier, pas un chemin. L’extension est ajoutée (`-o my_poster` et `-o my_poster.png` enregistrent tous deux
+`posters/my_poster.png`), `--all-themes` ajoute `_<thème>` au nom, et les fichiers existants ne sont jamais écrasés. Avec `--3d`,
+tous les fichiers de sortie partagent le même nom; le studio ne liste que les cartes portant le nom par défaut, alors gardez-le pour les ouvrir dans le studio.
+
+## Modèles de villes en 3D (`--3d`)
+
+Vrai relief, bâtiments extrudés avec toits en pente, ponts, eau, parcs, forêts et arbres, sur un socle comme une
+maquette de ville. Les mêmes thèmes, polices et typographie s’appliquent.
+
+```bash
+# Affiche rendue + visionneuse interactive (sorties par défaut)
+python create_map_poster.py -c "Val-d'Or" -C "Canada" -t terracotta --3d
+
+# Tout : affiche, visionneuse interactive, GLB en couleur (Blender/Quick Look), STL prêt pour l'impression
+python create_map_poster.py -c "Paris" -C "France" -t noir --3d -d 2000 --3d-outputs poster,html,glb,stl
+```
+
+| Option | Description | Défaut |
+|---|---|---|
+| `--3d` | Construit un modèle 3D plutôt qu’une affiche plate | |
+| `--3d-outputs` | Une ou plusieurs valeurs parmi `poster` (image), `html` (visionneuse interactive), `glb` (modèle en couleur), `stl` (impression 3D) | `poster,html` |
+| `--azimuth` | Cap de la caméra en degrés (180 = regarde vers le nord depuis le sud) | 225 |
+| `--elevation` | Angle de la caméra au-dessus de l’horizon, en degrés | 45 |
+| `--exaggeration` | Exagération verticale du relief | 1.5 |
+| `--building-exaggeration` | Exagération verticale des bâtiments et des arbres | comme `--exaggeration` |
+| `--zoom` | Recadre le modèle dans l’affiche rendue | 1 |
+| `--tiles` | Construit une grille tuiles x tuiles pour une zone détaillée plus grande (1 à 7) | 1 |
+| `--print-size` | Largeur du modèle STL en millimètres | 200 |
+| `--no-trees`, `--no-terrain`, `--no-buildings`, `--no-railways` | Omet une couche | |
+| `--no-overture` | OpenStreetMap seulement | |
+
+Un modèle 3D couvre beaucoup moins de terrain qu’une affiche plate : utilisez `-d 1000` à `2500` (le modèle est un carré de `2 x d` mètres).
+Les fichiers sont enregistrés à côté des affiches sous la forme `{ville}_{thème}_3d_{horodatage}.{png,html,glb,stl}`. La visionneuse
+`.html` interactive a besoin d’un accès à Internet (elle charge three.js depuis un CDN).
+
+### Zones plus grandes (`--tiles`)
+
+`--tiles 3 -d 700` construit une grille de 3 x 3 tuiles de 1,4 km (une zone de 4,2 km) qui reste détaillée; `-d` est alors la demi-largeur
+d’*une* tuile. Les données et l’élévation sont téléchargées une seule fois pour toute la zone, donc les joints des tuiles s’alignent. La visionneuse reste fluide sur les grands modèles :
+
+| Technique | Ce qu’elle fait |
+|---|---|
+| Niveaux de détail | Chaque tuile est construite en trois niveaux (complet, moyen sans toits en pente ni petits bâtiments, lointain avec relief grossier et routes principales seulement); la visionneuse change selon la distance |
+| Imposteurs en panneaux | À distance moyenne, les arbres deviennent des cartes orientées vers la caméra, instanciées sur le GPU (2 triangles au lieu de 6 à 12) |
+| Chargement différé | Chaque tuile et chaque niveau ne sont décompressés et envoyés au GPU qu’au besoin, les plus proches d’abord; les tuiles cachées ne sont jamais chargées |
+| Brouillard et distance de rendu | Un brouillard de distance et un curseur de distance de vue retirent les tuiles trop loin pour compter |
+| Brouillard de guerre | Facultatif : seules les tuiles proches des zones explorées sont affichées |
+| Qualité adaptative | Les ombres suivent la caméra; la résolution de rendu baisse puis remonte selon la fréquence d’images |
+
+Prévoyez des fichiers plus gros (environ 5 Mo par tuile) et une image d’affiche plus lente (environ 45 s pour 3 x 3). Jusqu’à 7 x 7 est accepté;
+Overpass peut refuser de très grandes requêtes OpenStreetMap, auquel cas Overture Maps comble les trous.
+
+### Météo dans la visionneuse
+
+La pluie et la neige ont chacune un curseur d’intensité, en plus d’un curseur de vent. Les deux sont des systèmes de particules GPU : la position
+de chaque particule est calculée dans le nuanceur à partir d’une variable de temps, donc le processeur ne fait rien à chaque image, et le réglage de qualité ainsi que
+le régulateur adaptatif de fréquence d’images les éclaircissent automatiquement. La neige se dépose sur les toits, le sol et les arbres en proportion de son intensité.
+La **vue réaliste** règle le soleil, le ciel et la saison selon l’emplacement du modèle et la date actuelle, allume les fenêtres et
+les rues la nuit et fait circuler des voitures sur les routes.
+
+### Sources de données
+
+Toutes gratuites, sans clé d’API. Une source qui échoue est ignorée et les autres continuent.
+
+| Source | Utilisée pour |
+|---|---|
+| OpenStreetMap (via OSMnx) | Bâtiments avec `height`, `building:levels`, `roof:shape` et `building:part`, rues, ponts, eau, parcs, forêts, arbres, voies ferrées |
+| [Overture Maps](https://overturemaps.org) (facultatif : `pip install pyarrow`) | Empreintes de bâtiments supplémentaires (Microsoft, Google ML) et hauteurs, eau, couverture du sol, et réseau routier complet quand OpenStreetMap est injoignable |
+| AWS Terrain Tiles | Élévation : un mélange mondial de SRTM, CDEM de RNCan, 3DEP de l’USGS, EU-DEM et d’autres |
+
+Les bâtiments sans hauteur cartographiée en reçoivent une estimée d’après leur type et leur empreinte.
+
+## Publier la carte 3D
+
+La carte publique à [villevd.ca/carte](https://villevd.ca/carte) est un paquet statique servi par un Worker Cloudflare. Nommez
+explicitement la carte à publier (le `.db` le plus récent de `posters/` n’est pas toujours le bon) :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\publish-carte.ps1 -Map "<posters\...db>" -Yes
+```
+
+Détails de l’installation et du déploiement : [docs/deploy-carte.md](docs/deploy-carte.md). Intégration à la borne : [docs/kiosk-api.md](docs/kiosk-api.md).
+
+## Vérifications
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+```
+
 ## Structure du projet
 
 ```text
-map_poster/
-├── create_map_poster.py    # Main script
-├── font_management.py      # Font loading and Google Fonts integration
-├── map3d/                  # 3D models: data providers, geometry, renderer, GLB/STL/HTML export, local GUI
-├── launch_gui.bat          # Opens the 3D GUI (python -m map3d.gui)
-├── themes/                 # Theme JSON files
-├── fonts/                  # Font files
-│   ├── Roboto-*.ttf        # Default Roboto fonts
-│   └── cache/              # Downloaded Google Fonts (auto-generated)
-├── posters/                # Generated posters
-└── README.md
+maptoposter/
+├── create_map_poster.py    # Ligne de commande des affiches
+├── poster/                 # Rendu 2D : données OSM, thèmes, cache, CLI
+├── map3d/                  # Moteur 3D, visionneuse, export GLB/STL/HTML, studio local (gui)
+├── themes/                 # Fichiers JSON des thèmes
+├── fonts/                  # Roboto + Google Fonts en cache
+├── docs/                   # Guides et captures d'écran
+├── worker/, wrangler.toml  # Worker Cloudflare pour villevd.ca/carte
+├── launch.bat              # Produire une affiche
+├── launch_gui.bat          # Ouvrir le studio 3D
+└── posters/                # Fichiers produits (non suivis)
 ```
 
+Plus de détails sur l’organisation du code : [docs/code-layout.md](docs/code-layout.md).
 
 ## Guide du bidouilleur
 
-Aide-mémoire pour les contributeurs qui veulent étendre ou modifier le script.
+Aide-mémoire pour quiconque veut étendre le script.
 
-### Guide des contributeurs
+### Contributeurs
 
-- Les corrections de bogues sont bienvenues
-- Ne soumettez pas d’interface utilisateur (web/bureau)
-- Ne dockerisez pas pour l’instant
-- Si vous générez une correction avec l’aide d’une IA, testez-la et comparez les versions avant et après de l’affiche
-- Avant de vous lancer dans une grosse fonctionnalité, demandez dans les Discussions ou les Issues si elle sera acceptée
+- Les corrections de bogues sont les bienvenues.
+- Si vous modifiez une affiche, comparez l’avant et l’après.
+- Avant une grosse fonctionnalité, ouvrez un ticket pour demander si elle sera acceptée.
 
-### Aperçu de l’architecture
+### Architecture
 
 ```text
 ┌─────────────────┐     ┌──────────────┐     ┌─────────────────┐
@@ -389,101 +364,74 @@ Aide-mémoire pour les contributeurs qui veulent étendre ou modifier le script.
 
 ### Fonctions clés
 
-| Fonction | Rôle | À modifier quand... |
-|----------|------|---------------------|
-| `get_coordinates()` | Ville → lat/lon via Nominatim | Changement de fournisseur de géocodage |
+| Fonction | Rôle | À modifier quand… |
+|---|---|---|
+| `get_coordinates()` | Ville vers lat/lon via Nominatim | Changement de fournisseur de géocodage |
 | `create_poster()` | Chaîne principale de rendu | Ajout de nouvelles couches de carte |
-| `get_edge_colors_by_type()` | Couleur des routes selon la balise OSM highway | Changement du style des routes |
+| `get_edge_colors_by_type()` | Couleur des routes selon l’étiquette OSM highway | Changement du style des routes |
 | `get_edge_widths_by_type()` | Largeur des routes selon l’importance | Ajustement de l’épaisseur des traits |
-| `create_gradient_fade()` | Effet de fondu haut/bas | Modification de la superposition en dégradé |
-| `load_theme()` | Thème JSON → dict | Ajout de nouvelles propriétés de thème |
-| `is_latin_script()` | Détecte l’écriture pour la typographie | Prise en charge de nouvelles écritures |
-| `load_fonts()` | Charge les polices personnalisées ou par défaut | Changement de la logique de chargement des polices |
+| `create_gradient_fade()` | Fondu en haut et en bas | Modification du dégradé superposé |
+| `load_theme()` | Thème JSON vers dict | Ajout de nouvelles propriétés de thème |
+| `is_latin_script()` | Détecte l’alphabet pour la typographie | Prise en charge de nouveaux alphabets |
+| `load_fonts()` | Charge les polices personnalisées ou par défaut | Changement du chargement des polices |
 
 ### Couches de rendu (ordre z)
 
 ```text
-z=11  Text labels (city, country, coords)
-z=10  Gradient fades (top & bottom)
-z=3   Roads (via ox.plot_graph)
-z=2   Parks (green polygons)
-z=1   Water (blue polygons)
-z=0   Background color
+z=11  Étiquettes (ville, pays, coordonnées)
+z=10  Fondus de dégradé (haut et bas)
+z=3   Routes (via ox.plot_graph)
+z=2   Parcs
+z=1   Eau
+z=0   Couleur de fond
 ```
 
-### Types de routes OSM → hiérarchie routière
+### Hiérarchie des routes
 
-```python
-# In get_edge_colors_by_type() and get_edge_widths_by_type()
-motorway, motorway_link     → Thickest (1.2), darkest
-trunk, primary              → Thick (1.0)
-secondary                   → Medium (0.8)
-tertiary                    → Thin (0.6)
-residential, living_street  → Thinnest (0.4), lightest
+```text
+motorway, motorway_link     La plus épaisse (1.2), la plus foncée
+trunk, primary              Épaisse (1.0)
+secondary                   Moyenne (0.8)
+tertiary                    Mince (0.6)
+residential, living_street  La plus mince (0.4), la plus pâle
 ```
 
-### Typographie et détection de l’écriture
+### Typographie
 
-Le script détecte automatiquement l’écriture des textes pour appliquer la typographie appropriée :
+Le texte latin (plus de 80 % de lettres latines) reçoit un espacement des lettres pour l’effet « P  A  R  I  S »; les autres alphabets gardent leur
+espacement naturel (« 東京 »). Tout le texte utilise `transform=ax.transAxes` :
 
-- **Écritures latines** (anglais, français, espagnol, etc.) : un espacement des lettres est appliqué pour l’effet élégant « P  A  R  I  S »
-- **Écritures non latines** (japonais, arabe, thaï, coréen, etc.) : espacement naturel pour « 東京 » (aucun espace entre les caractères)
+```text
+y=0.14  Nom de la ville    y=0.10  Nom du pays
+y=0.125 Ligne décorative   y=0.07  Coordonnées     y=0.02  Attribution
+```
 
-La détection d’écriture utilise les plages Unicode (U+0000-U+024F pour le latin). Si plus de 80 % des caractères alphabétiques sont latins, l’espacement est appliqué.
-
-### Ajouter de nouvelles fonctionnalités
-
-**Nouvelle couche de carte (p. ex. chemins de fer) :**
+### Ajouter une couche de carte ou une propriété de thème
 
 ```python
-# In create_poster(), after parks fetch:
+# Dans create_poster(), après la récupération des parcs :
 try:
     railways = ox.features_from_point(point, tags={'railway': 'rail'}, dist=dist)
-except:
+except Exception:
     railways = None
 
-# Then plot before roads:
+# Puis tracer avant les routes :
 if railways is not None and not railways.empty:
     railways = railways.to_crs(g_proj.graph["crs"])
     railways.plot(ax=ax, color=THEME['railway'], linewidth=0.5, zorder=2.5)
 ```
 
-**Nouvelle propriété de thème :**
-
-1. Ajoutez au JSON du thème : `"railway": "#FF0000"`
-2. Utilisez dans le code : `THEME['railway']`
-3. Ajoutez une valeur de repli dans le dict par défaut de `load_theme()`
-
-### Positionnement de la typographie
-
-Tout le texte utilise `transform=ax.transAxes` (coordonnées normalisées de 0 à 1) :
-
-```text
-y=0.14  City name (spaced letters for Latin scripts)
-y=0.125 Decorative line
-y=0.10  Country name
-y=0.07  Coordinates
-y=0.02  Attribution (bottom-right)
-```
-
-### Motifs OSMnx utiles
-
-```python
-# Get all buildings
-buildings = ox.features_from_point(point, tags={'building': True}, dist=dist)
-
-# Get specific amenities
-cafes = ox.features_from_point(point, tags={'amenity': 'cafe'}, dist=dist)
-
-# Different network types
-G = ox.graph_from_point(point, dist=dist, network_type='drive')  # roads only
-G = ox.graph_from_point(point, dist=dist, network_type='bike')   # bike paths
-G = ox.graph_from_point(point, dist=dist, network_type='walk')   # pedestrian
-```
+Pour une nouvelle propriété de thème : ajoutez `"railway": "#FF0000"` au JSON du thème, utilisez `THEME['railway']`, et ajoutez une valeur de repli dans `load_theme()`.
 
 ### Conseils de performance
 
-- De grandes valeurs de `dist` (> 20 km) = téléchargements lents et forte consommation de mémoire
-- Mettez les coordonnées en cache localement pour éviter les limites de débit de Nominatim
-- Utilisez `network_type='drive'` plutôt que `'all'` pour des rendus plus rapides
-- Réduisez `dpi` de 300 à 150 pour des aperçus rapides
+- Un `dist` élevé (plus de 20 km) veut dire des téléchargements lents et beaucoup de mémoire.
+- Gardez les coordonnées en cache local pour éviter les limites de débit de Nominatim.
+- `network_type='drive'` est plus rapide que `'all'`.
+- Faites passer `dpi` de 300 à 150 pour des aperçus rapides.
+
+## Crédits
+
+Données cartographiques © contributeurs d’[OpenStreetMap](https://www.openstreetmap.org/copyright), [Overture Maps Foundation](https://overturemaps.org),
+élévation d’AWS Terrain Tiles. Générateur d’affiches original par [Ankur Gupta](https://github.com/originalankur/maptoposter).
+Voir [LICENSE](LICENSE).
