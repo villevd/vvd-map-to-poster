@@ -6,6 +6,7 @@
 param([int]$Port = 8777, [switch]$NoBrowser, [switch]$Foreground)
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\apconsole.ps1"
 Set-Location $PSScriptRoot
 $last = $Port + 10
 
@@ -26,8 +27,9 @@ function Open-Url([string]$url) {
 # 1. A GUI is already running: reuse it
 for ($p = $Port; $p -le $last; $p++) {
     if (Test-Gui $p) {
-        Write-Host "A GUI is already running on port $p - opening it."
+        Step ok "GUI already running on port $p, opening it"
         Open-Url "http://127.0.0.1:$p/"
+        Write-Host "[ ok ] http://127.0.0.1:$p/"
         exit 0
     }
 }
@@ -35,8 +37,13 @@ for ($p = $Port; $p -le $last; $p++) {
 # 2. First port nobody is listening on
 $free = $null
 for ($p = $Port; $p -le $last; $p++) { if (-not (Test-Busy $p)) { $free = $p; break } }
-if ($null -eq $free) { Write-Host "No free port between $Port and $last."; exit 1 }
-if ($free -ne $Port) { Write-Host "Port $Port is used by something else; using $free." }
+if ($null -eq $free) {
+    Step fail "No free port between $Port and $last" -Next "close a program on those ports, or run start_server.bat -Port <number>"
+    exit 1
+}
+if ($free -ne $Port) {
+    Step warn "Port $Port is used by something else, using $free" -Next "close the other program if you did not mean to run two"
+}
 
 & "$PSScriptRoot\ensure_env.ps1"
 if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -55,16 +62,16 @@ $log = "logs\gui-$free.log"
 Start-Process -FilePath $py -ArgumentList $args -WindowStyle Hidden `
     -RedirectStandardOutput $log -RedirectStandardError "$log.err" | Out-Null
 
-Write-Host -NoNewline "Starting the GUI on port $free"
+Step run "Starting the GUI on port $free"
 for ($i = 0; $i -lt 60; $i++) {
     if (Test-Gui $free) {
-        Write-Host " - ready."
+        Step ok "GUI ready, running in the background"
         Open-Url "http://127.0.0.1:$free/"
-        Write-Host "Running in the background (log: $log). Stop it with stop_server.bat."
+        Write-Host "       log: $log   stop it with stop_server.bat"
+        Write-Host "[ ok ] http://127.0.0.1:$free/"
         exit 0
     }
-    Write-Host -NoNewline '.'
     Start-Sleep -Milliseconds 500
 }
-Write-Host "`nThe GUI did not answer in 30 s. See $log and $log.err"
+Step fail "The GUI did not answer in 30 s" -Next "read $log and $log.err"
 exit 1

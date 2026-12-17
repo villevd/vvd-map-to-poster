@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## 2026-12-17
+- The start script now shows its steps with clear [ ok ], [ .. ] and [warn] tags, and tells you what to do next when something fails.
+  fr: Le script de démarrage affiche maintenant ses étapes avec des repères clairs [ ok ], [ .. ] et [warn], et indique quoi faire en cas d'échec.
 - New status page at /status: server response time, version, maps in the library and the latest test result. Settings now lives in its own script.
   fr: Nouvelle page d'état à /status : temps de réponse du serveur, version, cartes de la bibliothèque et dernier résultat des tests. Les réglages ont maintenant leur propre script.
 - The French README mirrors the English one section by section, and openapi.json describes the kiosk API.
