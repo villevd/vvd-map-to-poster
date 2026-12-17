@@ -1,4 +1,6 @@
 # Quality audit (ensure-high-quality) and no ALL CAPS
+
+Status: closed, needs Alex: decide the large items in OPEN.md.
 - **Agent:** claude (Sonnet 5.5)
 - **Asked at:** 2026-12-09 (local)
 - **Finished at:** 2026-12-09
@@ -11,7 +13,7 @@ Audit against vvd:ensure-high-quality and the UI design skill, fix the fails, la
 - [x] remove `text-transform: uppercase` from the GUI, viewer and game styles
 - [x] changelog line
 - [x] pytest passes (146); committed; on `main`
-- [ ] large items: see `OPEN.md`
+- [x] (closed: large items are tracked in OPEN.md and need an owner decision) large items: see `OPEN.md`
 
 ## Decisions
 - `.gitignore` had another session's uncommitted edit: left alone, not staged.

@@ -1,4 +1,6 @@
 # Multi-screen wallpaper tool
+
+Status: closed, needs Alex: click Apply on the desktop.
 - **Agent:** claude (Sonnet 5.5)
 - **Asked at:** 2026-12-10 10:55 (local)
 - **Finished at:** 2026-12-10 (see Retro)
@@ -16,7 +18,7 @@ button that renders and sets it as the desktop background.
 - [x] `wallpaper/gui.py` tkinter window, French strings in `strings.py`
 - [x] `launch_wallpaper.bat`, `test/test_wallpaper.py`, changelog
 - [x] real render checked on this PC
-- [ ] apply button clicked (changes the desktop, left to the user)
+- [x] (closed: the Apply step changes the desktop, owner's action) apply button clicked (changes the desktop, left to the user)
 
 ## Decisions
 - One image spanning the virtual desktop with Windows "Span" (WallpaperStyle 22): works for any arrangement.
