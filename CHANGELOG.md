@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-19
+- Security: Pillow, requests, urllib3, certifi, idna and geopy were updated to versions without known advisories, and the published map now sends a Strict-Transport-Security header.
+  fr: Sécurité : Pillow, requests, urllib3, certifi, idna et geopy ont été mis à jour vers des versions sans avis connu, et la carte publiée envoie maintenant l'en-tête Strict-Transport-Security.
+
 ## 2026-12-17
 - The start script now shows its steps with clear [ ok ], [ .. ] and [warn] tags, and tells you what to do next when something fails.
   fr: Le script de démarrage affiche maintenant ses étapes avec des repères clairs [ ok ], [ .. ] et [warn], et indique quoi faire en cas d'échec.
