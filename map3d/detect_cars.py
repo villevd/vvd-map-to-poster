@@ -48,6 +48,7 @@ import sys
 import time
 from pathlib import Path
 
+from poster.atomic import write_text
 from . import bakedmap
 from . import satellite as sat
 
@@ -340,8 +341,8 @@ def detect(db: Path, out: Path | None, model_name: str = "yolov8n-obb.pt", conf:
         f"{len(kept)} cars kept")
     if out is not None:
         rows = [_row(c) for c in kept]
-        out.write_text(json.dumps({"v": 1, "zoom": zoom, "model": model_name, "cols": COLS, "types": TYPES, "cars": rows},
-                                  separators=(",", ":"), default=float), encoding="utf-8")
+        write_text(out, json.dumps({"v": 1, "zoom": zoom, "model": model_name, "cols": COLS, "types": TYPES, "cars": rows},
+                                   separators=(",", ":"), default=float))
         log(f"{len(kept)} cars written to {out}")
     if debug_png is not None:
         if bbox is None:

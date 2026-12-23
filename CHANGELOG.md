@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2026-12-23
+- A crash or full disk no longer leaves half-written cache, font, wallpaper or car files, and rebuilding the aircraft library no longer deletes models it did not make.
+  fr: Un plantage ou un disque plein ne laisse plus de fichiers de cache, de polices, de fond d’écran ou de voitures à moitié écrits, et la reconstruction de la bibliothèque d’avions ne supprime plus les modèles qu’elle n’a pas créés.
+
 ## 2026-12-19
 - Security: Pillow, requests, urllib3, certifi, idna and geopy were updated to versions without known advisories, and the published map now sends a Strict-Transport-Security header.
   fr: Sécurité : Pillow, requests, urllib3, certifi, idna et geopy ont été mis à jour vers des versions sans avis connu, et la carte publiée envoie maintenant l'en-tête Strict-Transport-Security.

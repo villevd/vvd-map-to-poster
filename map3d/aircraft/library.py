@@ -5,6 +5,7 @@ import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from poster.atomic import write_text
 from .gltf import write_glb
 from .parts import build_parts
 from .spec import ALL_SPECS, AXES, FORMAT, FORMAT_VERSION, LibraryError, Spec
@@ -48,6 +49,10 @@ def build_library(out_dir: str | Path, specs: tuple[Spec, ...] = ALL_SPECS, log=
     out.mkdir(parents=True, exist_ok=True)
     entries = []
     wanted = set()
+    try:            # only models listed by the previous catalog are ours to delete
+        old = {e["file"] for e in json.loads((out / "catalog.json").read_text(encoding="utf-8"))["entries"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        old = set()
     for spec in specs:
         path = out / f"{spec.id}.glb"
         parts = build_parts(spec)
@@ -57,9 +62,8 @@ def build_library(out_dir: str | Path, specs: tuple[Spec, ...] = ALL_SPECS, log=
         entries.append(_entry(spec, path))
         wanted.add(path.name)
         log(f"  {spec.id:<16} {spec.name:<26} {len(parts)} parts  {path.stat().st_size / 1024:6.1f} KB")
-    for stale in out.glob("*.glb"):
-        if stale.name not in wanted:
-            stale.unlink()
+    for name in old - wanted:
+        (out / Path(name).name).unlink(missing_ok=True)
     catalog = {
         "format": FORMAT,
         "version": FORMAT_VERSION,
@@ -68,7 +72,7 @@ def build_library(out_dir: str | Path, specs: tuple[Spec, ...] = ALL_SPECS, log=
         "note": "Procedural models from approximate published dimensions; see map3d/aircraft.py.",
         "entries": entries,
     }
-    (out / "catalog.json").write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_text(out / "catalog.json", json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
     return catalog
 
 

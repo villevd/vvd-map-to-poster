@@ -3,6 +3,7 @@
 import hashlib
 import os
 import pickle
+from .atomic import atomic_path
 from .settings import CACHE_DIR
 
 
@@ -62,7 +63,7 @@ def cache_set(key: str, value):
         if not os.path.exists(CACHE_DIR):
             os.makedirs(CACHE_DIR)
         path = _cache_path(key)
-        with open(path, "wb") as f:
+        with atomic_path(path) as tmp, open(tmp, "wb") as f:
             pickle.dump(value, f, protocol=pickle.HIGHEST_PROTOCOL)
     except Exception as e:
         raise CacheError(f"Cache write failed: {e}") from e

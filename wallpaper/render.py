@@ -9,6 +9,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from poster.atomic import atomic_path
+
 from . import layout
 from .strings import RETRY as RETRY_TEXT
 
@@ -138,8 +140,8 @@ def render(settings, on_line=None, on_process=None, cancelled=lambda: False):
     else:
         raise RuntimeError("The map could not be rendered:\n" + "\n".join(tail))
     try:
-        with Image.open(raw) as img:
-            img.convert("RGB").resize((settings.width, settings.height), Image.LANCZOS).save(target)
+        with Image.open(raw) as img, atomic_path(target) as tmp:    # a partial PNG would be reused forever
+            img.convert("RGB").resize((settings.width, settings.height), Image.LANCZOS).save(tmp)
     finally:
         raw.unlink(missing_ok=True)
     return target

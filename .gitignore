@@ -52,3 +52,4 @@ logs/test-report.json
 logs/smoke/
 map3d/version.json
 logs/wallpaper-window/
+tmp/

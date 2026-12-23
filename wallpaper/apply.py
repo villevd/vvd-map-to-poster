@@ -5,6 +5,8 @@ import json
 import sys
 from pathlib import Path
 
+from poster.atomic import write_text
+
 SPI_SETDESKWALLPAPER = 0x14
 SPI_GETDESKWALLPAPER = 0x73
 SPIF_UPDATE_AND_BROADCAST = 0x03
@@ -66,8 +68,7 @@ def remember(previous, file, our_dir):
     file = Path(file)
     if previous["path"] and Path(previous["path"]).parent == Path(our_dir):
         return
-    file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(json.dumps(previous), encoding="utf-8")
+    write_text(file, json.dumps(previous))
 
 
 def recall(file):

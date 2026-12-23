@@ -10,6 +10,8 @@ from typing import Optional
 
 import requests
 
+from poster.atomic import write_bytes
+
 FONTS_DIR = "fonts"
 FONTS_CACHE_DIR = Path(FONTS_DIR) / "cache"
 
@@ -110,7 +112,7 @@ def download_google_font(font_family: str, weights: list = None) -> Optional[dic
                     try:
                         font_response = requests.get(weight_url, timeout=10)
                         font_response.raise_for_status()
-                        font_path.write_bytes(font_response.content)
+                        write_bytes(font_path, font_response.content)
                     except Exception as e:
                         print(f"  ⚠ Failed to download {weight_key}: {e}")
                         continue
